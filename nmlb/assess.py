@@ -52,9 +52,11 @@ def physical(disk):
         re.I,
     ):
         return False
+    if value(bus) not in ("mmc", "sd", "nvme", "sata_or_ata"):
+        return False
     if disk["removable"]["source"] == "manual":
-        return True
-    return value(bus) in ("mmc", "sd", "nvme", "sata_or_ata") and bus.get("via") in (
+        return bus["source"] == "manual"
+    return bus.get("via") in (
         "sysfs:block",
         "lsblk",
     )

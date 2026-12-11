@@ -61,13 +61,39 @@ def size(amount, msg):
     return f"{readable} {unit}"
 
 
-def hardware(machine, msg):
-    cpu = machine["cpu"]
+def safe_name(value):
     try:
-        name = description(cpu["model_name"]["value"] or "")
+        return textwrap.shorten(description(value or ""), width=64, placeholder="…")
     except ValueError:
-        name = cpu["architecture"]["value"] or msg["unknown_fact"]
-    name = textwrap.shorten(name, width=64, placeholder="…")
+        return ""
+
+
+def hardware(machine, msg):
+    lines = [msg["origin_" + machine["mode"]]]
+
+    def add(key, *parts):
+        text = " ".join(filter(None, parts))
+        if text:
+            lines.append(f"{msg[key]} · {text}")
+
+    identity = machine["machine"]
+    add(
+        "computer",
+        safe_name(machine.get("label")),
+        safe_name(identity["vendor"]["value"]),
+        safe_name(identity["model"]["value"]),
+    )
+    cpu = machine["cpu"]
+    name = (
+        safe_name(cpu["model_name"]["value"])
+        or cpu["architecture"]["value"]
+        or msg["unknown_fact"]
+    )
+    for field, key in (("physical_cores", "cores"), ("logical_cores", "threads")):
+        count = cpu[field]["value"]
+        if count:
+            name += f" · {count} {msg[key]}"
+    add("processor", name)
     memory = machine["memory"]
     ram = memory["usable_bytes"]["value"]
     label = "usable"
@@ -86,14 +112,38 @@ def hardware(machine, msg):
     for disk in disks[:3]:
         bus = media.get(disk["interface"]["value"], "")
         capacity = size(disk["size_bytes"]["value"], msg)
-        descriptions.append(f"{capacity} {bus}".strip())
+        kind = (
+            {"solid_state": "SSD", "rotational": "HDD"}.get(disk["media"]["value"], "")
+            if bus not in ("eMMC", "SD")
+            else ""
+        )
+        descriptions.append(" ".join(filter(None, (capacity, kind, bus))))
     if len(disks) > 3:
         descriptions.append(msg["more_disks"].format(count=len(disks) - 3))
-    return [
-        f"{msg['processor']} · {name}",
-        f"{msg[label]} · {size(ram, msg)}",
-        f"{msg['disks']} · {', '.join(descriptions) or msg['unknown_fact']}",
-    ]
+    if label == "usable" and memory["installed_bytes"]["value"] is not None:
+        add("installed", size(memory["installed_bytes"]["value"], msg))
+    add(label, size(ram, msg))
+    add("disks", ", ".join(descriptions) or msg["unknown_fact"])
+    for adapter in machine["network"]["adapters"][:3]:
+        kind = {"wifi": "Wi-Fi", "ethernet": "Ethernet"}.get(
+            adapter["kind"]["value"], ""
+        )
+        speed = adapter["speed_mbps"]["value"]
+        add("network_label", kind, f"{msg['link']} {speed} Mb/s" if speed else "")
+    for adapter in machine["graphics"]["adapters"][:3]:
+        driver = safe_name(adapter["driver"]["value"])
+        add(
+            "display_label",
+            safe_name(adapter["model"]["value"]),
+            f"driver {driver}" if driver else "",
+        )
+    system = machine["os"]
+    add(
+        "os_label",
+        safe_name(system["id"]["value"]),
+        safe_name(system["version_id"]["value"]),
+    )
+    return lines
 
 
 def profile_line(item, msg):
@@ -180,16 +230,33 @@ def summary(machine, report, msg, colors, width=80):
     section("hardware")
     for text in hardware(machine, msg):
         line(text)
+    for item in report["findings"]:
+        key = item["message_key"]
+        if (
+            key in ("wear", "normal", "uninterpreted")
+            and item["evidence"][0]["fact"]["value"] is not None
+        ):
+            params = dict(item["params"])
+            params["indicator"] = {"life_a": "A", "life_b": "B", "pre_eol": "pre-EOL"}[
+                params["indicator"]
+            ]
+            line(msg.get("short_" + key, msg[key]).format(**params))
     section("uses")
     for profile in report["profiles"]:
         line(profile_line(profile, msg))
+        if profile["verdict"] == "candidate":
+            line(msg["example_" + profile["id"]], "    ")
     section("choices")
     choices = {}
     for item in report["distributions"]:
-        if item["active"] and item["verdict"] == "candidate":
-            choices.setdefault(item["name"] + " " + item["image"], []).append(
-                msg[item["mode"]]
-            )
+        if item["active"] and item["verdict"] in ("candidate", "limited"):
+            choices.setdefault(
+                item["name"]
+                + " "
+                + item["image"]
+                + (" · " + msg["restricted"] if item["verdict"] == "limited" else ""),
+                [],
+            ).append(msg[item["mode"]])
     for name, modes in choices.items():
         line(name + " · " + (msg["both_modes"] if len(modes) == 2 else modes[0]))
     if not choices:
@@ -197,6 +264,8 @@ def summary(machine, report, msg, colors, width=80):
     section("attention")
     for label, text in dict.fromkeys(attention(report, msg)):
         line(f"{label} · {text}" if label else text, "- ", "warning" if label else None)
+    if machine["mode"] == "manual":
+        line(msg["declared_warning"], "- ")
     line(msg["short_limits"], "- ")
     lines.append("")
     line(msg["short_more"], "")

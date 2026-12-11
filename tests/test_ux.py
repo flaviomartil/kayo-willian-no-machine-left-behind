@@ -26,8 +26,30 @@ def terminal(monkeypatch, capsys):
 
 def test_keyboard(terminal, private, tree, context, monkeypatch):
     monkeypatch.chdir(private)
+    monkeypatch.setenv("HOME", str(private))
     answers = iter(
-        ["bad", "1", "2", "3", "", "3", "-", "3", "missing", "3", "saved.json", "0"]
+        [
+            "bad",
+            "1",
+            "3",
+            "Lab",
+            "4",
+            "",
+            "4",
+            "i",
+            "-",
+            "4",
+            "i",
+            "missing",
+            "4",
+            "i",
+            "saved.json",
+            "4",
+            "1",
+            "5",
+            "1",
+            "6",
+        ]
     )
     (private / "saved.json").write_bytes(dumps(cli.scan(context, tree)))
     monkeypatch.setattr("builtins.input", lambda prompt: next(answers))
@@ -35,8 +57,9 @@ def test_keyboard(terminal, private, tree, context, monkeypatch):
     out, err = terminal.readouterr()
     msg = cli.messages("pt-BR")
     assert msg["retry"] in err and err.count(msg["invalid"]) == 2
-    assert out.count(msg["uses"]) == 2 and "\033" not in out + err
-    assert len(list(private.glob("nmlb-report-*.json"))) == 1
+    assert out.count(msg["uses"]) == 3 and "\033" not in out + err
+    assert "Lab" in out and cli.messages("en")["menu"] in out
+    assert len(list((private / "NMLB/reports").glob("nmlb-report-*.json"))) == 1
 
 
 @pytest.mark.parametrize("exception,status", [(KeyboardInterrupt, 130), (EOFError, 0)])

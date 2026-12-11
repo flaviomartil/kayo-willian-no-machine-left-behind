@@ -17,7 +17,7 @@ O comando avalia a máquina descrita no arquivo, mesmo em outro computador. Ele 
 
 `nmlb check` coleta uma vez e avalia o resultado em memória. Só grava um relatório se receber `-o CAMINHO`. Como a coleta, retorna 6 se nenhum dado de hardware for detectado. `nmlb assess machine.json` lê apenas o inventário salvo. Ambos usam as mesmas regras.
 
-O resumo mostra a capacidade de até três discos e informa quantos outros existem. As unidades binárias arredondadas representam capacidade total. O espaço livre precisa ser verificado à parte. Só aparecem opções candidatas ativas. Use `--verbose` para ver limites, evidências, somas de verificação, fontes e referências de pesquisa. Use `--format json` para obter o AssessmentReport completo com valores exatos das evidências. Para guardar todo o inventário, salve-o separadamente com `nmlb scan -o machine.json`.
+O resumo mostra a capacidade de até três discos e informa quantos outros existem. As unidades binárias arredondadas representam capacidade total. O espaço livre precisa ser verificado à parte. Candidatos ativos incluem exemplos de uso. Modos com recursos insuficientes aparecem com limitações. As entradas de pesquisa ficam na visão técnica. Use `--verbose` para ver limites, evidências, somas de verificação, fontes e referências de pesquisa. Use `--format json` para obter o AssessmentReport completo com valores exatos das evidências. Para guardar todo o inventário, salve-o separadamente com `nmlb scan -o machine.json`.
 
 ## Como ler o veredito
 
@@ -37,7 +37,7 @@ Os [requisitos do instalador Debian](https://www.debian.org/releases/trixie/amd6
 
 A RAM utilizável tem prioridade. Abaixo do mínimo, uma quantidade instalada desconhecida ou suficiente deixa a comparação inconclusiva. Se ambas estiverem abaixo do mínimo, há limitação. A RAM instalada sozinha permite comparação nominal. RAM utilizável acima da instalada exige conferir as duas medições.
 
-O alvo é o maior dispositivo físico elegível, não removível e de tamanho conhecido. O menor ID local em ordem alfabética desempata. Os tamanhos nunca são somados. Em coletas automáticas, a comparação exige evidência de interface ATA nativa, NVMe, MMC ou SD. Discos com sinais de virtualização ou origem incerta não comprovam capacidade. Inventário incompleto, tamanho ou removibilidade desconhecidos impedem uma conclusão negativa quando podem mudar o resultado. Um disco suficiente já confirmado pode qualificar o perfil. Os IDs locais valem apenas para a entrada analisada.
+O alvo é o maior dispositivo físico elegível, não removível e de tamanho conhecido. O menor ID local em ordem alfabética desempata. Os tamanhos nunca são somados. Em coletas automáticas e [relatórios manuais](manual.md), a comparação exige evidência de interface ATA nativa, NVMe, MMC ou SD. Discos com sinais de virtualização ou origem incerta não comprovam capacidade. Inventário incompleto, tamanho ou removibilidade desconhecidos impedem uma conclusão negativa quando podem mudar o resultado. Um disco suficiente já confirmado pode qualificar o perfil. Os IDs locais valem apenas para a entrada analisada.
 
 ## Saúde e incerteza
 

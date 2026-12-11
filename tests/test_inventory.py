@@ -466,6 +466,12 @@ def test_simulated_assessments(request, scenario, desktop, server, context):
         msg = messages(lang)
         compact = summary(machine, r, msg, {}).decode()
         assert "Debian 13" in compact and msg["short_candidate"] in compact
+        assert msg["example_light_server"] in compact
+        assert (
+            "100 Mb/s" in compact
+            and msg["threads"] in compact
+            and msg["cores"] in compact
+        )
         assert all(
             t not in compact
             for t in (
@@ -483,9 +489,16 @@ def test_simulated_assessments(request, scenario, desktop, server, context):
                 and msg["short_battery_missing"] in compact
             )
             assert "29" + msg["decimal"] + "1 GiB" in compact
+            assert "Positivo Motion" in compact and "Wi-Fi" in compact
+            assert "eMMC A" in compact and "0–10%" in compact
+            assert "eMMC B" in compact and "50–60%" in compact
+            assert "pre-EOL" in compact and "debian 13" in compact
+            assert "Debian 13 amd64 · " + msg["restricted"] in compact
             assert msg["no_desktop"] in compact and msg["both_modes"] not in compact
         else:
             assert msg["both_modes"] in compact
+            assert "driver synthetic" in compact and "fedora" in compact
+            assert "SSD ATA/SATA" in compact and "Ethernet" in compact
         text = render(r, messages(lang), rules["references"]).decode()
         assert "PRIVATE-CANARY" not in text
         if scenario == "motion":

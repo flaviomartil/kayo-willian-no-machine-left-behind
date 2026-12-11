@@ -4,6 +4,7 @@ import hashlib
 import os
 import secrets
 import stat
+import sys
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -21,9 +22,27 @@ def directory(parent):
     ):
         raise PermissionError
     flags = os.O_DIRECTORY | os.O_NOFOLLOW | os.O_RDONLY
-    fd = os.open("/", flags)
+    # Android may deny directory reads above the app sandbox. Anchor only
+    # at the standard private Termux app directory, never at arbitrary HOME.
+    anchor = Path("/data/data/com.termux")
+    app_home = (
+        sys.platform == "android"
+        or hasattr(sys, "getandroidapilevel")
+        or (
+            os.environ.get("PREFIX") == str(anchor / "files/usr")
+            and Path("/system/bin/app_process").exists()
+        )
+    ) and parent.absolute().is_relative_to(anchor / "files/home")
+    if app_home:
+        components = parts[len(anchor.parts) :]
+        fd = os.open(anchor, flags)
+    else:
+        components = parts[1:]
+        fd = os.open("/", flags)
     try:
-        for part in parts[1:]:
+        if app_home and (os.fstat(fd).st_uid != uid or os.fstat(fd).st_mode & 0o022):
+            raise PermissionError
+        for part in components:
             child = os.open(part, flags, dir_fd=fd)
             os.close(fd)
             fd = child
@@ -71,7 +90,10 @@ def previous(fd, name, validate, source, text_report):
         if len(data) > LIMIT:
             raise ValueError
         if text_report and data.startswith("NMLB · ".encode()):
-            if os.getxattr(handle, SUMMARY_DIGEST) != hashlib.sha256(data).digest():
+            if (
+                not hasattr(os, "getxattr")
+                or os.getxattr(handle, SUMMARY_DIGEST) != hashlib.sha256(data).digest()
+            ):
                 raise ValueError("Edited assessment")
         else:
             validate(data)
@@ -107,7 +129,7 @@ def publish(
                         os.setxattr(
                             handle, SUMMARY_DIGEST, hashlib.sha256(data).digest()
                         )
-                    except OSError:
+                    except (OSError, AttributeError):
                         # Saving still works. Future replacement fails closed without the attribute.
                         pass
                 os.fsync(stream.fileno())
@@ -133,7 +155,7 @@ def publish(
                 pass
 
 
-def read_report(path, stdin):
+def read_report(path, stdin, *, dir_fd=None):
     if path == "-":
         try:
             info = os.fstat(stdin.fileno())
@@ -141,10 +163,10 @@ def read_report(path, stdin):
             info = None
         return stdin.read(LIMIT + 1), info
     flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_NOCTTY
-    info = os.stat(path, follow_symlinks=False)
+    info = os.stat(path, dir_fd=dir_fd, follow_symlinks=False)
     if not stat.S_ISREG(info.st_mode) or info.st_size > LIMIT:
         raise ValueError
-    with os.fdopen(os.open(path, flags), "rb") as stream:
+    with os.fdopen(os.open(path, flags, dir_fd=dir_fd), "rb") as stream:
         current = os.fstat(stream.fileno())
         if not stat.S_ISREG(current.st_mode) or not os.path.samestat(info, current):
             raise ValueError

@@ -1,0 +1,32 @@
+# Informar um computador manualmente
+
+[English](../en/manual.md) · [Avaliação](assess.md) · [Gravação segura](scan.md#como-salvar-com-segurança)
+
+Use quando o computador não puder executar o NMLB ou quando tiver a ficha técnica em outro aparelho. É necessário Python 3.11 ou superior. No Termux, abra uma cópia confiável do projeto na pasta pessoal privada e execute `python -B -m nmlb --lang pt-BR manual`. O programa usa a biblioteca padrão offline. Os testes de Android e Termux são simulações. A validação física no A34 está pendente.
+
+## Passo a passo
+
+1. Execute `nmlb manual` ou escolha **2**. Responda sobre o computador que deseja avaliar. Pressione Enter ou digite `?` ou `Não sei` quando tiver dúvida. Escolha as opções pelos números. Digite `/q` para cancelar.
+2. Consulte a etiqueta do produto e a ficha do processador. Por exemplo, selecione x86 e suporte a 64 bits apenas se confirmados. Pule campos desconhecidos. Evite números de série, nomes pessoais e identificadores de rede.
+3. Informe a memória com unidade, por exemplo `4 GiB` instalados. Pode pular a memória utilizável. Para a capacidade do disco, use a unidade exibida, como `32 GB` ou `29,1 GiB`. MB, GB e TB usam potências de 1000. MiB, GiB e TiB usam potências de 1024. Aceitam-se vírgula e ponto. Frações de byte são descartadas.
+4. Conte apenas discos físicos que sabe descrever. Digite 0 e confirme a lista completa apenas se souber que não há discos. Ignore partições, zram e discos virtuais. Se houver dúvida, indique que a lista está incompleta. Um disco fixo com interface desconhecida não comprova que atende aos requisitos.
+5. Informe separadamente o modo de inicialização e a largura da UEFI. Pule dados desconhecidos de bateria, Ethernet, Wi-Fi, vídeo e sistema operacional. Declarar um adaptador de rede não implica driver ou velocidade conhecidos.
+6. Revise as respostas numeradas. Digite o número de uma pergunta para corrigi-la. Alterar a quantidade de discos reinicia as perguntas sobre eles. **S** salva. **A** salva e avalia em seguida. Informe um apelido opcional ou deixe em branco. Um nome como `PC do laboratório` ajuda a distinguir os relatórios.
+
+As perguntas vão para stderr e as respostas vêm de stdin. Fim da entrada ou cancelamento antes de salvar retorna 2 e Ctrl+C retorna 130. Todas as respostas podem ser desconhecidas. Nesse caso, concluir retorna 0 com aviso. O MachineReport manual não contém coletores nem hardware detectado do celular. A versão do Python identifica o ambiente da ferramenta. As declarações manuais permanecem sem confirmação física.
+
+## Encontrar e importar relatórios
+
+No Linux, o destino padrão de `scan` e `manual` é **Documentos/NMLB/reports**. O NMLB lê a entrada XDG_DOCUMENTS_DIR entre aspas no arquivo user-dirs.dirs em XDG_CONFIG_HOME ou ~/.config. Aceita caminhos absolutos e iniciados por $HOME/ sem executar comandos. Na ausência do arquivo, procura uma pasta Documents ou Documentos existente. Se Documentos estiver indisponível ou insegura, usa **~/NMLB/reports**. O Termux usa diretamente esta última opção.
+
+Só a gravação cria as subpastas do NMLB, com modo 0700 ou mais restrito. Uma biblioteca existente insegura é recusada. Nomes automáticos usam horário UTC e um sufixo numérico em caso de colisão. O apelido fica dentro do JSON. Destinos explícitos com `-o` seguem as verificações de segurança existentes. Use `--force` apenas para substituir intencionalmente um relatório de hardware válido em caminho explícito.
+
+Escolha **4** e digite um número para avaliar um relatório de hardware local válido. Pressione **I** para abrir um arquivo externo pelo caminho, ou Enter para voltar. A importação lê o arquivo sem copiá-lo para a biblioteca. Transfira os arquivos por conta própria após revisar o conteúdo. No Termux, prefira a pasta pessoal privada. O armazenamento compartilhado do Android pode não oferecer links físicos ou permissões adequadas. O NMLB não solicita permissões, não transfere arquivos nem coleta o hardware do celular. Um ambiente proot pode ocultar os sinais de Android.
+
+```sh
+nmlb manual --label "PC do laboratório" -o machine.json
+nmlb assess machine.json --verbose
+nmlb assess machine.json --format json
+```
+
+Com `manual -o -`, apenas o JSON da máquina vai para stdout. A avaliação textual imediata segue para stderr. Redirecionar pelo shell deixa a proteção do arquivo sob sua responsabilidade. Use `--verbose` para ver evidências técnicas. A capacidade do disco não informa o espaço livre, a velocidade do link não mede a internet e o desgaste estimado da eMMC não prevê a vida útil restante.

@@ -14,9 +14,10 @@ from .assessment import (
     validate_previous,
 )
 from .io import publish, read_report
+from .manual import Cancelled, ask_label, label, questionnaire
 from .model import dumps, walk_facts
-from .render import clean
 from .report_text import render, validate_text
+from .reports import browse, store
 from .scan import VERSION, Context, scan
 from .summary import hardware, palette, size, style, summary
 
@@ -37,13 +38,15 @@ def parse(argv):
     parser.add_argument("--verbose", action="store_true")
     parser.add_argument("--version", action="store_true")
     commands = parser.add_subparsers(dest="command")
-    for name in ("scan", "assess", "check"):
+    for name in ("scan", "assess", "check", "manual"):
         sub = commands.add_parser(name)
         for flag in ("--verbose", "--no-color"):
             sub.add_argument(flag, action="store_true", default=argparse.SUPPRESS)
-        sub.add_argument("-o", dest="output", default=None if name == "scan" else "-")
+        sub.add_argument(
+            "-o", dest="output", default=None if name in ("scan", "manual") else "-"
+        )
         sub.add_argument("--force", action="store_true")
-        if name == "scan":
+        if name in ("scan", "manual"):
             sub.add_argument("--label")
         else:
             sub.add_argument("--format", choices=("text", "json"), default="text")
@@ -69,7 +72,7 @@ def main(argv=None, *, root=Path("/"), context=None):
     # Select translated usage errors even when argument parsing fails.
     language = None
     for index, token in enumerate(argv):
-        if token in ("scan", "assess", "check"):
+        if token in ("scan", "assess", "check", "manual"):
             break
         if token == "--lang" and index + 1 < len(argv):
             language = argv[index + 1]
@@ -89,23 +92,31 @@ def main(argv=None, *, root=Path("/"), context=None):
             if args.help or (
                 not args.command and not (sys.stdin.isatty() and sys.stdout.isatty())
             ):
-                print(msg[args.command or "help"])
+                print(
+                    msg[
+                        "manual_help"
+                        if args.command == "manual"
+                        else args.command or "help"
+                    ]
+                )
                 return 0
             if args.command == "assess" and not args.report:
                 raise ValueError
-            if (
-                args.command == "scan"
-                and args.label is not None
-                and not 1 <= len(clean(args.label)) <= 80
-            ):
-                raise ValueError
+            if args.command in ("scan", "manual") and args.label is not None:
+                args.label = label(args.label)
         except ValueError:
             warn("usage")
             return 2
         if not args.command:
             return menu(args, msg, warn, root, context)
         return execute(args, msg, warn, root, context)
+    except Cancelled:
+        warn("cancelled")
+        return 2
     except EOFError:
+        if args.command == "manual":
+            warn("cancelled")
+            return 2
         print()
         return 0
     except NotImplementedError:
@@ -120,30 +131,43 @@ def main(argv=None, *, root=Path("/"), context=None):
 
 
 def menu(options, msg, warn, root, context):
+    mobile = context.mobile if context else Context.mobile_environment(root, os.environ)
+    automatic = (context.system if context else sys.platform) == "linux" and not mobile
     colors = palette(sys.stdout, options.no_color)
     while True:
         print(style("No Machine Left Behind", colors))
-        print(msg["menu"])
+        print(msg["menu" if automatic else "mobile_menu"])
         answer = input(msg["choose"] + " ").strip().lower()
-        if answer in ("0", "q"):
+        if answer in ("6", "0", "q"):
             return 0
-        command = {"1": "check", "2": "scan", "3": "assess"}.get(answer)
-        if not command:
-            warn("retry")
+        if answer == "5":
+            option = input("1 English   2 Português (Brasil) > ").strip()
+            if option in ("1", "2"):
+                msg.update(messages("en" if option == "1" else "pt-BR"))
+            elif option:
+                warn("bad_answer")
+            continue
+        command = {"1": "check", "2": "manual", "3": "scan", "4": "assess"}.get(answer)
+        if not command or (not automatic and command in ("scan", "check")):
+            warn("retry" if automatic else "mobile_retry")
             continue
         args = parse([command])
         args.no_color = options.no_color
         args.verbose = options.verbose
         if command == "assess":
-            path = input(msg["path_prompt"] + " ").strip()
-            if not path:
-                continue
-            if path == "-":
-                warn("invalid")
-                continue
-            args.report = path
-        print(flush=True)
-        execute(args, msg, warn, root, context)
+            data = browse(mobile, msg, warn)
+            if data is not None:
+                run_assessment(args, msg, warn, data)
+            continue
+        try:
+            if command == "scan":
+                args.label = ask_label(msg)
+            execute(args, msg, warn, root, context)
+        except Cancelled:
+            warn("cancelled")
+        except EOFError:
+            warn("cancelled")
+            return 2
         print()
 
 
@@ -167,33 +191,61 @@ def has_hardware(report):
 def execute(args, msg, warn, root, context):
     if args.command == "assess":
         return run_assessment(args, msg, warn)
+    if args.command == "manual":
+        if (context.system if context else sys.platform) not in ("linux", "android"):
+            raise NotImplementedError
+        report, evaluate = questionnaire(msg, args.label)
+        data = dumps(report)
+        status = save_machine(
+            args,
+            msg,
+            warn,
+            report,
+            data,
+            context.mobile if context else Context.mobile_environment(root, os.environ),
+        )
+        if not status and evaluate:
+            view = parse(["assess"])
+            view.verbose = args.verbose
+            view.no_color = args.no_color
+            return run_assessment(view, msg, warn, data, to_stderr=args.output == "-")
+        return status
     report = scan(context or Context.local(root, os.environ), root)
     if args.command == "scan" and args.label is not None:
-        report["label"] = clean(args.label)
+        report["label"] = args.label
     data = dumps(report)
     if args.command == "check":
         status = run_assessment(args, msg, warn, data)
     else:
-        status = save_scan(args, msg, warn, report, data)
+        status = save_machine(args, msg, warn, report, data, mobile=False)
     if not status and not has_hardware(report):
         warn("empty")
         return 6
     return status
 
 
-def save_scan(args, msg, warn, report, data):
+def save_machine(args, msg, warn, report, data, mobile=False):
     stamp = report["generated_at"].replace("-", "").replace(":", "")
-    name = f"nmlb-report-{stamp}.json"
     try:
         if args.output == "-":
             sys.stdout.buffer.write(data)
             sys.stdout.buffer.flush()
+        elif args.output is None:
+            name, in_documents = store(data, stamp, mobile)
+            warn("default_docs" if in_documents else "default_home", name=name)
         else:
-            publish(name if args.output is None else args.output, data, args.force)
-            warn("saved" if args.output is not None else "default", name=name)
+            publish(args.output, data, args.force)
+            warn("saved")
     except (OSError, ValueError):
         warn("output")
         return 5
+    if report["mode"] == "manual":
+        warn(
+            "manual_summary"
+            if any(f["source"] == "manual" for f in walk_facts(report))
+            else "manual_empty"
+        )
+        return 0
     warn(
         "summary",
         model=report["cpu"]["model_name"]["value"] or msg["unknown"],
@@ -214,7 +266,7 @@ def save_scan(args, msg, warn, report, data):
     return 0
 
 
-def run_assessment(args, msg, warn, data=None):
+def run_assessment(args, msg, warn, data=None, *, to_stderr=False):
     rules = load_rules()
     try:
         source = None
@@ -241,13 +293,15 @@ def run_assessment(args, msg, warn, data=None):
         output = render(result, msg, rules["references"], hardware(machine, msg))
         validate = validate_text
     else:
-        terminal = args.output == "-" and sys.stdout.isatty()
+        terminal = not to_stderr and args.output == "-" and sys.stdout.isatty()
         colors = palette(sys.stdout, args.no_color) if terminal else {}
         width = min(80, shutil.get_terminal_size().columns) if terminal else 80
         output = summary(machine, result, msg, colors, width)
         validate = validate_text
     try:
-        if args.output == "-":
+        if to_stderr:
+            sys.stderr.write(output.decode())
+        elif args.output == "-":
             sys.stdout.buffer.write(output)
             sys.stdout.buffer.flush()
         else:

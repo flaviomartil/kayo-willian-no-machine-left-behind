@@ -2,6 +2,7 @@ No Machine Left Behind
 Uso: nmlb [--lang en|pt-BR] [--no-color] [--verbose] COMANDO
 
   check    Verifica este computador sem salvar arquivos.
+  manual   Informa o hardware do computador no Linux ou Termux.
   scan     Salva um relatório de hardware em JSON.
   assess   Lê um relatório salvo e sugere possíveis usos.
 

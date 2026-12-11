@@ -28,9 +28,15 @@ python3 -m venv .venv
 
 Execute `nmlb`, digite **1** e pressione **Enter**. O resumo mostra processador, memória, armazenamento, possíveis usos, opções de Linux e pontos de atenção. Uma opção candidata é uma estimativa inicial. Confira a saúde do disco, o espaço livre e a compatibilidade do hardware antes de instalar.
 
-- **2** salva um relatório de hardware na pasta atual. Revise o arquivo antes de compartilhar.
-- **3** abre um relatório de hardware salvo. Digite o caminho do arquivo ou pressione Enter para voltar.
-- **0** ou **q** sai do menu. Se digitar uma opção inválida, tente novamente. Ctrl+D em uma linha vazia encerra o menu e Ctrl+C interrompe a operação.
+- **2** abre o [questionário manual](docs/pt-BR/manual.md). Pressione Enter quando não souber a resposta. Revise e escolha salvar ou salvar e avaliar.
+- **3** salva um relatório de hardware com um apelido opcional para o computador.
+- **4** abre um relatório pelo número. Pressione **I** para importar um arquivo externo.
+- **5** altera o idioma durante a sessão.
+- **6** sai do menu. Ctrl+D em uma linha vazia do menu encerra o programa e Ctrl+C interrompe a operação.
+
+Os relatórios de hardware ficam na pasta Documentos configurada, em `NMLB/reports`. Se ela estiver indisponível, o destino será `~/NMLB/reports`. Revise os relatórios antes de compartilhar.
+
+**No Termux**, use `python -B -m nmlb` na pasta do projeto com Python 3.11 ou superior. As opções 2, 4, 5 e 6 ficam disponíveis. Os relatórios usam a pasta pessoal privada. Os testes simularam Android. A validação física está pendente.
 
 Se a entrada ou a saída estiver redirecionada, `nmlb` sozinho exibe a ajuda. Para uma verificação direta sem salvar relatórios, use `nmlb check`.
 

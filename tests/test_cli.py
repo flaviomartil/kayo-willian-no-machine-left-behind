@@ -83,7 +83,7 @@ def test_stdout(tree, context, capsys):
     [
         ["scan", "--lang", "en"],
         ["assess"],
-        ["manual"],
+        ["manual", "--format", "json"],
         ["--lang", "fr"],
         ["scan", "--label", "a" * 81],
         ["scan", "-o"],
@@ -113,11 +113,11 @@ def test_platform(system):
 
 
 def test_empty(private, tmp_path, context, monkeypatch):
-    monkeypatch.chdir(private)
+    monkeypatch.setenv("HOME", str(private))
     assert cli.main(["scan"], root=tmp_path, context=context) == 6
-    (path,) = private.glob("nmlb-report-????????T??????Z.json")
+    (path,) = (private / "NMLB/reports").glob("nmlb-report-????????T??????Z.json")
     assert loads(path.read_bytes())["cpu"]["model_name"]["value"] is None
-    assert cli.main(["scan", "-o", path.name], root=tmp_path, context=context) == 5
+    assert cli.main(["scan", "-o", str(path)], root=tmp_path, context=context) == 5
 
 
 @pytest.mark.parametrize("error,code", [(KeyboardInterrupt, 130), (RuntimeError, 1)])

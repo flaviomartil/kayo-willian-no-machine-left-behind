@@ -17,7 +17,7 @@ The command evaluates the supplied machine, even on a different computer. It doe
 
 `nmlb check` scans once and evaluates the result in memory. It writes no report unless given `-o PATH`. Like a scan, it returns 6 if no hardware facts were detected. `nmlb assess machine.json` reads only the saved inventory. Both use the same rules.
 
-The default summary shows up to three drive capacities and counts additional drives. Rounded binary units describe capacity, never free space. Only active candidates appear. Use `--verbose` for thresholds, evidence, checksums, sources and research entries. Use `--format json` for the full AssessmentReport with exact evidence values. To keep the complete inventory, save it separately with `nmlb scan -o machine.json`.
+The default summary shows up to three drive capacities and counts additional drives. Rounded binary units describe capacity, never free space. Active candidates include examples of possible uses. Modes with insufficient resources are labeled limited. Research entries stay in the technical view. Use `--verbose` for thresholds, evidence, checksums, sources and research entries. Use `--format json` for the full AssessmentReport with exact evidence values. To keep the complete inventory, save it separately with `nmlb scan -o machine.json`.
 
 ## How to read a decision
 
@@ -37,7 +37,7 @@ The [Debian installer requirements](https://www.debian.org/releases/trixie/amd64
 
 Usable RAM takes precedence. Below minimum, a missing or sufficient installed amount leaves the comparison inconclusive. If both are below minimum, capacity is limited. Installed RAM alone allows a nominal comparison. Usable RAM above installed RAM requires rechecking both.
 
-The target is the largest eligible non-removable physical device of known size, with ascending local ID as the tie-breaker. Sizes are never summed. For scans, the comparison requires evidence of a native ATA, NVMe, MMC or SD interface. Suspected virtual disks and uncertain origins cannot establish capacity. An incomplete inventory or unknown size or removability blocks a negative conclusion when it could change the result. A confirmed adequate disk can still qualify. Local IDs refer only to this input.
+The target is the largest eligible non-removable physical device of known size, with ascending local ID as the tie-breaker. Sizes are never summed. For scans and [manual reports](manual.md), the comparison requires evidence of a native ATA, NVMe, MMC or SD interface. Suspected virtual disks and uncertain origins cannot establish capacity. An incomplete inventory or unknown size or removability blocks a negative conclusion when it could change the result. A confirmed adequate disk can still qualify. Local IDs refer only to this input.
 
 ## Health and uncertainty
 

@@ -27,6 +27,8 @@ jobs:
           isolated/bin/python -m pip install --no-index --no-deps wheels/*.whl
           isolated/bin/nmlb --lang pt-BR --help | grep "Uso:"
           isolated/bin/nmlb --lang pt-BR check | grep 'Possibilidades de uso'
+          python -c 'print("\n" * 14 + "s")' | TERMUX_VERSION=simulation isolated/bin/nmlb manual --label Lab -o - > manual.json
+          TERMUX_VERSION=simulation isolated/bin/nmlb assess manual.json | grep 'Manually declared'
           isolated/bin/nmlb scan -o - > machine.json
           isolated/bin/nmlb assess machine.json --verbose | grep 'SHA-256'
           isolated/bin/nmlb assess machine.json --format json > assessment.json

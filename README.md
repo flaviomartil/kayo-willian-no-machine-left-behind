@@ -28,9 +28,15 @@ python3 -m venv .venv
 
 Run `nmlb` and press **1**, then **Enter**. The summary shows the processor, memory, storage, potential uses, Linux candidates and checks still needed. A candidate is an initial estimate. Verify disk health, free space and hardware support before installing.
 
-- **2** saves a hardware report in the current directory. Review it before sharing.
-- **3** opens a saved hardware report. Enter a file path or press Enter to go back.
-- **0** or **q** exits. Invalid input gives another attempt. Ctrl+D at an empty prompt exits and Ctrl+C interrupts.
+- **2** opens a [manual questionnaire](docs/en/manual.md). Press Enter when unsure. Review your answers, then save or save and assess.
+- **3** saves a hardware report with an optional computer nickname.
+- **4** opens a report by number. Press **I** to import an external file.
+- **5** changes language for this session.
+- **6** exits. Ctrl+D at an empty menu prompt exits and Ctrl+C interrupts.
+
+By default, hardware reports go to the configured Documents folder under `NMLB/reports`, falling back to `~/NMLB/reports`. Review them before sharing.
+
+**On Termux** use `python -B -m nmlb` from the checkout with Python 3.11+. Options 2, 4, 5 and 6 remain available. Reports use the private home directory. Android has been simulated in tests. Physical validation is pending.
 
 With redirected input or output, `nmlb` alone prints help. For a single check without saving a report, use `nmlb check`.
 
