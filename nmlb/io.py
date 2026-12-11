@@ -1,0 +1,102 @@
+"""Atomic publication inside a trusted Linux directory."""
+
+import os
+import secrets
+import stat
+from contextlib import contextmanager
+from pathlib import Path
+
+from .model import LIMIT, loads
+
+
+@contextmanager
+def directory(parent):
+    uid = os.geteuid()
+    parts = parent.absolute().parts
+    if (
+        parts[0] != "/"
+        or ".." in parts
+        or parts[1:2] in (("proc",), ("sys",), ("dev",), ("run",))
+    ):
+        raise PermissionError
+    flags = os.O_DIRECTORY | os.O_NOFOLLOW | os.O_RDONLY
+    fd = os.open("/", flags)
+    try:
+        for part in parts[1:]:
+            child = os.open(part, flags, dir_fd=fd)
+            os.close(fd)
+            fd = child
+            info = os.fstat(fd)
+            if info.st_uid not in (0, uid) or info.st_mode & 0o022:
+                raise PermissionError
+        info = os.fstat(fd)
+        if info.st_uid != uid or (uid == 0 and info.st_mode & 0o077):
+            raise PermissionError
+        yield fd
+    finally:
+        os.close(fd)
+
+
+def inspect(fd, name):
+    try:
+        info = os.stat(name, dir_fd=fd, follow_symlinks=False)
+    except FileNotFoundError:
+        return None
+    if (
+        not stat.S_ISREG(info.st_mode)
+        or info.st_uid != os.geteuid()
+        or info.st_nlink != 1
+        or info.st_mode & 0o022
+    ):
+        raise PermissionError
+    return info
+
+
+def previous(fd, name):
+    info = inspect(fd, name)
+    if info is None:
+        return None
+    handle = os.open(name, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW, dir_fd=fd)
+    with os.fdopen(handle, "rb") as stream:
+        if not os.path.samestat(info, os.fstat(handle)):
+            raise PermissionError
+        loads(stream.read(LIMIT + 1))
+    return info
+
+
+def publish(path, data, force=False):
+    target = Path(path)
+    if not target.name or target.name == ".." or str(path).endswith(("/", "/.")):
+        raise PermissionError
+    with directory(target.parent) as fd:
+        name = target.name
+        old = previous(fd, name) if force else None
+        temp = ".nmlb-" + secrets.token_hex(16)
+        handle = os.open(
+            temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=fd
+        )
+        try:
+            with os.fdopen(handle, "wb") as stream:
+                stream.write(data)
+                stream.flush()
+                os.fsync(stream.fileno())
+            with directory(target.parent) as check:
+                if not os.path.samestat(os.fstat(fd), os.fstat(check)):
+                    raise PermissionError
+            if old is None:
+                os.link(temp, name, src_dir_fd=fd, dst_dir_fd=fd, follow_symlinks=False)
+            else:
+                current = inspect(fd, name)
+                if (
+                    current is None
+                    or not os.path.samestat(old, current)
+                    or old.st_ctime_ns != current.st_ctime_ns
+                ):
+                    raise PermissionError
+                os.replace(temp, name, src_dir_fd=fd, dst_dir_fd=fd)
+                return
+        finally:
+            try:
+                os.unlink(temp, dir_fd=fd)
+            except FileNotFoundError:
+                pass

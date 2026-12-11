@@ -1,0 +1,3 @@
+No Machine Left Behind
+Uso: nmlb [--lang en|pt-BR] [--no-color] [--help] [--version] [scan]
+  scan   Lê informações locais de CPU e memória no Linux.

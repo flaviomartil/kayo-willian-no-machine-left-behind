@@ -1,0 +1,152 @@
+import json
+from datetime import datetime
+from pathlib import Path
+
+import pytest
+from jsonschema import Draft202012Validator
+
+from nmlb.model import LIMIT, SCHEMA, detected, dumps, loads, unknown, validate
+from nmlb.scan import scan
+
+validator = Draft202012Validator(SCHEMA)
+
+
+def test_schema(report, context, tree):
+    validator.check_schema(SCHEMA)
+    assert SCHEMA == json.loads(Path("schemas/machine-0.1.schema.json").read_bytes())
+    validator.validate(report)
+    data = dumps(report)
+    assert loads(data) == report
+    assert data == dumps(
+        scan(context, tree, now=datetime.fromisoformat(report["generated_at"]))
+    )
+    assert b"PRIVATE-CANARY" not in data
+
+
+@pytest.mark.parametrize(
+    "path,value",
+    [
+        ("schema_version", "0.2"),
+        ("generated_at", "2026-02-29T00:00:00Z"),
+        ("label", "a" * 81),
+        ("label", "\x1b[31m"),
+        ("extra", 0),
+        ("mode", "manual"),
+        ("privacy.excluded", []),
+        ("collection.privilege", "admin"),
+        ("cpu.logical_cores.value", True),
+        ("cpu.logical_cores.value", 0),
+        ("cpu.model_name.value", "a" * 257),
+        ("cpu.model_name.note", "a" * 121),
+        ("cpu.architecture.value", "amd64"),
+        ("cpu.model_name.via", "arbitrary"),
+        ("cpu.model_name.reason", "not_available"),
+        ("cpu.model_name.value", None),
+        ("cpu.model_name", {"source": "manual", "value": "X"}),
+        ("cpu.model_name", {"source": "estimated", "value": "X"}),
+        ("memory.installed_bytes.value", 1),
+        ("memory.installed_bytes.reason", "error"),
+        ("storage.enumeration", "none"),
+        ("storage.devices", [{}] * 257),
+        ("network.wifi_present", detected(True, "sysfs:network")),
+        ("firmware.uefi_bitness", detected(32, "sysfs:efi")),
+        ("firmware.boot_mode", detected("bios", "sysfs:efi")),
+        ("battery.batteries", [{}]),
+        ("graphics.adapters", [{}]),
+        ("os.id", {"source": "manual", "value": "linux"}),
+    ],
+)
+def test_invalid(report, path, value):
+    parent = report
+    *keys, field = path.split(".")
+    for key in keys:
+        parent = parent[key]
+    parent[field] = value
+    assert not validator.is_valid(report)
+    with pytest.raises(ValueError):
+        validate(report)
+
+
+def test_manual_schema_only(context, tmp_path):
+    report = scan(context, tmp_path)
+    report.update(mode="manual", collection={"collectors": []})
+    report["cpu"]["cpu_64bit_capable"] = {"source": "manual", "value": False}
+    validator.validate(report)
+    validate(report)
+    report["cpu"]["model_name"] = detected("X", "proc:cpuinfo")
+    assert not validator.is_valid(report)
+    with pytest.raises(ValueError):
+        validate(report)
+
+
+def test_network(report):
+    adapter = {
+        k: unknown()
+        for k in (
+            "driver",
+            "driver_bound",
+            "vendor_id",
+            "device_id",
+            "bus",
+            "operstate",
+            "speed_mbps",
+        )
+    }
+    adapter.update(id="net0", kind=detected("wifi", "sysfs:network"))
+    report["network"].update(
+        adapters=[adapter],
+        enumeration="partial",
+        wifi_present=detected(True, "sysfs:network"),
+    )
+    validator.validate(report)
+    validate(report)
+    report["network"]["wifi_present"]["value"] = False
+    assert not validator.is_valid(report)
+    with pytest.raises(ValueError):
+        validate(report)
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        b'{"a":1,"a":2}',
+        b"NaN",
+        b"Infinity",
+        b"1e999",
+        b"[" * 40 + b"]" * 40,
+        b"[" * 5000 + b"]" * 5000,
+        b" " * (LIMIT + 1),
+        b"\xff",
+    ],
+)
+def test_strict_input(data):
+    with pytest.raises(ValueError):
+        loads(data)
+
+
+def test_retention_requires_evidence(report):
+    item = dict(
+        id="bat0",
+        full_capacity=detected(50, "sysfs:power_supply"),
+        design_capacity=detected(100, "sysfs:power_supply"),
+        capacity_unit=detected("uWh", "sysfs:power_supply"),
+        retention_percent=dict(value=50, source="estimated", basis="full/design*100"),
+        cycle_count=unknown(),
+    )
+    report["battery"].update(enumeration="partial", batteries=[item])
+    validator.validate(report)
+    validate(report)
+    item["design_capacity"] = unknown()
+    assert not validator.is_valid(report)
+    with pytest.raises(ValueError):
+        validate(report)
+
+
+def test_quoted_brackets(report):
+    report["label"] = '"' + "[" * 45
+    assert loads(dumps(report)) == report
+
+
+def test_duplicate_key_in_valid_report(report):
+    with pytest.raises(ValueError, match="Duplicate"):
+        loads(b'{"mode":"scan",' + dumps(report)[1:])
