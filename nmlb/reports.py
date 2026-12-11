@@ -44,11 +44,11 @@ def documents(home):
     return home
 
 
-def library(mobile, create=False):
+def library(create=False):
     home = Path.home()
     if not home.is_absolute():
         raise PermissionError
-    base = home if mobile else documents(home)
+    base = documents(home)
     if base != home:
         try:
             with directory(base) as fd:
@@ -67,8 +67,8 @@ def library(mobile, create=False):
     return folder
 
 
-def store(data, stamp, mobile):
-    folder = library(mobile, True)
+def store(data, stamp):
+    folder = library(True)
     for i in range(1000):
         suffix = f"-{i}" if i else ""
         name = f"nmlb-report-{stamp}{suffix}.json"
@@ -87,10 +87,10 @@ def saved(fd, name):
     return data, (info.st_dev, info.st_ino, info.st_ctime_ns)
 
 
-def browse(mobile, msg, warn):
+def browse(msg, warn):
     entries = []
     try:
-        folder = library(mobile)
+        folder = library()
         with directory(folder) as fd:
             for name in sorted(os.listdir(fd), reverse=True):
                 if not name.endswith(".json") or name.startswith("."):

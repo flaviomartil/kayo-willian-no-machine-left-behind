@@ -107,6 +107,14 @@ def main(argv=None, *, root=Path("/"), context=None):
         except ValueError:
             warn("usage")
             return 2
+        system = context.system if context else sys.platform
+        android = (
+            context.android
+            if context
+            else Context.android_environment(root, os.environ)
+        )
+        if system != "linux" or android:
+            raise NotImplementedError
         if not args.command:
             return menu(args, msg, warn, root, context)
         return execute(args, msg, warn, root, context)
@@ -131,12 +139,10 @@ def main(argv=None, *, root=Path("/"), context=None):
 
 
 def menu(options, msg, warn, root, context):
-    mobile = context.mobile if context else Context.mobile_environment(root, os.environ)
-    automatic = (context.system if context else sys.platform) == "linux" and not mobile
     colors = palette(sys.stdout, options.no_color)
     while True:
         print(style("No Machine Left Behind", colors))
-        print(msg["menu" if automatic else "mobile_menu"])
+        print(msg["menu"])
         answer = input(msg["choose"] + " ").strip().lower()
         if answer in ("6", "0", "q"):
             return 0
@@ -148,14 +154,14 @@ def menu(options, msg, warn, root, context):
                 warn("bad_answer")
             continue
         command = {"1": "check", "2": "manual", "3": "scan", "4": "assess"}.get(answer)
-        if not command or (not automatic and command in ("scan", "check")):
-            warn("retry" if automatic else "mobile_retry")
+        if not command:
+            warn("retry")
             continue
         args = parse([command])
         args.no_color = options.no_color
         args.verbose = options.verbose
         if command == "assess":
-            data = browse(mobile, msg, warn)
+            data = browse(msg, warn)
             if data is not None:
                 run_assessment(args, msg, warn, data)
             continue
@@ -192,18 +198,9 @@ def execute(args, msg, warn, root, context):
     if args.command == "assess":
         return run_assessment(args, msg, warn)
     if args.command == "manual":
-        if (context.system if context else sys.platform) not in ("linux", "android"):
-            raise NotImplementedError
         report, evaluate = questionnaire(msg, args.label)
         data = dumps(report)
-        status = save_machine(
-            args,
-            msg,
-            warn,
-            report,
-            data,
-            context.mobile if context else Context.mobile_environment(root, os.environ),
-        )
+        status = save_machine(args, msg, warn, report, data)
         if not status and evaluate:
             view = parse(["assess"])
             view.verbose = args.verbose
@@ -217,21 +214,21 @@ def execute(args, msg, warn, root, context):
     if args.command == "check":
         status = run_assessment(args, msg, warn, data)
     else:
-        status = save_machine(args, msg, warn, report, data, mobile=False)
+        status = save_machine(args, msg, warn, report, data)
     if not status and not has_hardware(report):
         warn("empty")
         return 6
     return status
 
 
-def save_machine(args, msg, warn, report, data, mobile=False):
+def save_machine(args, msg, warn, report, data):
     stamp = report["generated_at"].replace("-", "").replace(":", "")
     try:
         if args.output == "-":
             sys.stdout.buffer.write(data)
             sys.stdout.buffer.flush()
         elif args.output is None:
-            name, in_documents = store(data, stamp, mobile)
+            name, in_documents = store(data, stamp)
             warn("default_docs" if in_documents else "default_home", name=name)
         else:
             publish(args.output, data, args.force)

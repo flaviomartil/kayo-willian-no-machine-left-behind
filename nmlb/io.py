@@ -4,7 +4,6 @@ import hashlib
 import os
 import secrets
 import stat
-import sys
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -22,27 +21,9 @@ def directory(parent):
     ):
         raise PermissionError
     flags = os.O_DIRECTORY | os.O_NOFOLLOW | os.O_RDONLY
-    # Android may deny directory reads above the app sandbox. Anchor only
-    # at the standard private Termux app directory, never at arbitrary HOME.
-    anchor = Path("/data/data/com.termux")
-    app_home = (
-        sys.platform == "android"
-        or hasattr(sys, "getandroidapilevel")
-        or (
-            os.environ.get("PREFIX") == str(anchor / "files/usr")
-            and Path("/system/bin/app_process").exists()
-        )
-    ) and parent.absolute().is_relative_to(anchor / "files/home")
-    if app_home:
-        components = parts[len(anchor.parts) :]
-        fd = os.open(anchor, flags)
-    else:
-        components = parts[1:]
-        fd = os.open("/", flags)
+    fd = os.open("/", flags)
     try:
-        if app_home and (os.fstat(fd).st_uid != uid or os.fstat(fd).st_mode & 0o022):
-            raise PermissionError
-        for part in components:
+        for part in parts[1:]:
             child = os.open(part, flags, dir_fd=fd)
             os.close(fd)
             fd = child

@@ -2,7 +2,7 @@ No Machine Left Behind
 Usage: nmlb [--lang en|pt-BR] [--no-color] [--verbose] COMMAND
 
   check    Check this computer without saving a file.
-  manual   Enter computer details on Linux or Termux.
+  manual   Enter computer details on GNU/Linux.
   scan     Save a hardware report in JSON.
   assess   Read a saved report and suggest possible uses.
 

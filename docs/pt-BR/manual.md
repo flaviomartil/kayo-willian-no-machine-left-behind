@@ -2,7 +2,7 @@
 
 [English](../en/manual.md) · [Avaliação](assess.md) · [Gravação segura](scan.md#como-salvar-com-segurança)
 
-Use quando o computador não puder executar o NMLB ou quando tiver a ficha técnica em outro aparelho. É necessário Python 3.11 ou superior. No Termux, abra uma cópia confiável do projeto na pasta pessoal privada e execute `python -B -m nmlb --lang pt-BR manual`. O programa usa a biblioteca padrão offline. Os testes de Android e Termux são simulações. A validação física no A34 está pendente.
+Use quando o computador avaliado não puder executar o NMLB. Em um computador GNU/Linux com Python 3.11 ou superior, execute `nmlb manual` ou `python3 -B -m nmlb --lang pt-BR manual` em uma cópia confiável do projeto. O questionário funciona offline.
 
 ## Passo a passo
 
@@ -13,15 +13,15 @@ Use quando o computador não puder executar o NMLB ou quando tiver a ficha técn
 5. Informe separadamente o modo de inicialização e a largura da UEFI. Pule dados desconhecidos de bateria, Ethernet, Wi-Fi, vídeo e sistema operacional. Declarar um adaptador de rede não implica driver ou velocidade conhecidos.
 6. Revise as respostas numeradas. Digite o número de uma pergunta para corrigi-la. Alterar a quantidade de discos reinicia as perguntas sobre eles. **S** salva. **A** salva e avalia em seguida. Informe um apelido opcional ou deixe em branco. Um nome como `PC do laboratório` ajuda a distinguir os relatórios.
 
-As perguntas vão para stderr e as respostas vêm de stdin. Fim da entrada ou cancelamento antes de salvar retorna 2 e Ctrl+C retorna 130. Todas as respostas podem ser desconhecidas. Nesse caso, concluir retorna 0 com aviso. O MachineReport manual não contém coletores nem hardware detectado do celular. A versão do Python identifica o ambiente da ferramenta. As declarações manuais permanecem sem confirmação física.
+As perguntas vão para stderr e as respostas vêm de stdin. Fim da entrada ou cancelamento antes de salvar retorna 2 e Ctrl+C retorna 130. Todas as respostas podem ser desconhecidas. Nesse caso, concluir retorna 0 com aviso. O MachineReport manual não contém coletores nem hardware coletado automaticamente. A versão do Python identifica o ambiente da ferramenta. As declarações manuais permanecem sem confirmação física.
 
 ## Encontrar e importar relatórios
 
-No Linux, o destino padrão de `scan` e `manual` é **Documentos/NMLB/reports**. O NMLB lê a entrada XDG_DOCUMENTS_DIR entre aspas no arquivo user-dirs.dirs em XDG_CONFIG_HOME ou ~/.config. Aceita caminhos absolutos e iniciados por $HOME/ sem executar comandos. Na ausência do arquivo, procura uma pasta Documents ou Documentos existente. Se Documentos estiver indisponível ou insegura, usa **~/NMLB/reports**. O Termux usa diretamente esta última opção.
+No Linux, o destino padrão de `scan` e `manual` é **Documentos/NMLB/reports**. O NMLB lê a entrada XDG_DOCUMENTS_DIR entre aspas no arquivo user-dirs.dirs em XDG_CONFIG_HOME ou ~/.config. Aceita caminhos absolutos e iniciados por $HOME/ sem executar comandos. Na ausência do arquivo, procura uma pasta Documents ou Documentos existente. Se Documentos estiver indisponível ou insegura, usa **~/NMLB/reports**.
 
 Só a gravação cria as subpastas do NMLB, com modo 0700 ou mais restrito. Uma biblioteca existente insegura é recusada. Nomes automáticos usam horário UTC e um sufixo numérico em caso de colisão. O apelido fica dentro do JSON. Destinos explícitos com `-o` seguem as verificações de segurança existentes. Use `--force` apenas para substituir intencionalmente um relatório de hardware válido em caminho explícito.
 
-Escolha **4** e digite um número para avaliar um relatório de hardware local válido. Pressione **I** para abrir um arquivo externo pelo caminho, ou Enter para voltar. A importação lê o arquivo sem copiá-lo para a biblioteca. Transfira os arquivos por conta própria após revisar o conteúdo. No Termux, prefira a pasta pessoal privada. O armazenamento compartilhado do Android pode não oferecer links físicos ou permissões adequadas. O NMLB não solicita permissões, não transfere arquivos nem coleta o hardware do celular. Um ambiente proot pode ocultar os sinais de Android.
+Escolha **4** e digite um número para avaliar um relatório de hardware local válido. Pressione **I** para abrir um arquivo externo pelo caminho, ou Enter para voltar. A importação lê o arquivo sem copiá-lo para a biblioteca. Transfira os arquivos por conta própria após revisar o conteúdo. O NMLB não solicita permissões nem transfere arquivos automaticamente.
 
 ```sh
 nmlb manual --label "PC do laboratório" -o machine.json

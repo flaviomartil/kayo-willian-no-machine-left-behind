@@ -97,19 +97,20 @@ def test_usage(args, capsys):
 @pytest.mark.parametrize(
     "env",
     [
-        {"PREFIX": "/data/data/com.termux/files/usr"},
-        {"TERMUX_VERSION": "1"},
         {"ANDROID_ROOT": "/system"},
         {"ANDROID_DATA": "/data"},
     ],
 )
-def test_old_termux(tmp_path, env):
+def test_unsupported_environment(tmp_path, env):
     assert cli.main(["scan"], context=Context.local(tmp_path, env)) == 4
 
 
 @pytest.mark.parametrize("system", ["android", "darwin", "win32"])
-def test_platform(system):
-    assert cli.main(["scan"], context=Context(system, False, 1000, "3.13")) == 4
+@pytest.mark.parametrize(
+    "args", [["scan"], ["check"], ["manual"], ["assess", "missing.json"]]
+)
+def test_platform(system, args):
+    assert cli.main(args, context=Context(system, False, 1000, "3.13")) == 4
 
 
 def test_empty(private, tmp_path, context, monkeypatch):

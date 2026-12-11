@@ -2,7 +2,7 @@
 
 [Português do Brasil](../pt-BR/manual.md) · [Assessment](assess.md) · [Saving safely](scan.md#saving-safely)
 
-Use this when the computer cannot run NMLB or when you have its specifications on another device. Use Python 3.11 or newer. On Termux, from a trusted local checkout in the private home directory, run `python -B -m nmlb --lang en manual`. This uses the standard library offline. The Android and Termux tests are simulations. Physical validation on the A34 is pending.
+Use this when the target computer cannot run NMLB. On a GNU/Linux computer with Python 3.11 or newer, run `nmlb manual` or `python3 -B -m nmlb --lang en manual` from a trusted local checkout. The questionnaire runs offline.
 
 ## Walkthrough
 
@@ -13,15 +13,15 @@ Use this when the computer cannot run NMLB or when you have its specifications o
 5. Record boot mode and UEFI width separately. Skip unknown battery, Ethernet, Wi-Fi, video and OS facts. A reported network adapter has no assumed driver or speed.
 6. Review the numbered answers. Enter a question number to edit it. Changing the disk count starts the disk questions again. **S** saves. **A** saves and immediately assesses. Enter an optional computer nickname or leave it blank. A descriptive label such as `Lab PC` helps distinguish reports.
 
-The questionnaire uses stdin and stderr. EOF or cancellation before saving returns 2 and Ctrl+C returns 130. All answers may be unknown. A completed unknown report returns 0 with a warning. A manual MachineReport has no collectors or detected phone hardware. The Python version identifies the tool runtime. Manual declarations remain unverified.
+The questionnaire uses stdin and stderr. EOF or cancellation before saving returns 2 and Ctrl+C returns 130. All answers may be unknown. A completed unknown report returns 0 with a warning. A manual MachineReport has no collectors or automatically detected hardware. The Python version identifies the tool runtime. Manual declarations remain unverified.
 
 ## Find and import reports
 
-On Linux, the default for both `scan` and `manual` is **Documents/NMLB/reports**. NMLB reads the quoted XDG_DOCUMENTS_DIR entry in user-dirs.dirs under XDG_CONFIG_HOME or ~/.config, accepting absolute paths and $HOME/ paths without running shell code. Without a configuration file it looks for an existing Documents or Documentos folder. An unavailable or unsafe documents directory falls back to **~/NMLB/reports**. Termux uses the latter directly.
+On Linux, the default for both `scan` and `manual` is **Documents/NMLB/reports**. NMLB reads the quoted XDG_DOCUMENTS_DIR entry in user-dirs.dirs under XDG_CONFIG_HOME or ~/.config, accepting absolute paths and $HOME/ paths without running shell code. Without a configuration file it looks for an existing Documents or Documentos folder. An unavailable or unsafe documents directory falls back to **~/NMLB/reports**.
 
 Only saving creates the NMLB subdirectories, with mode 0700 or stricter. An unsafe existing library is rejected. Default filenames use UTC and a numeric suffix on collision. Nicknames stay inside JSON. Explicit `-o` destinations follow the usual safety checks. Only request `--force` when deliberately replacing a valid machine report at an explicit path.
 
-Choose **4** and enter a number to assess a valid local hardware report. Press **I** to open an external file by path, or Enter to return. Import reads the file without copying it into the library. Transfer files yourself after checking their contents. In Termux, prefer the private home directory. Shared Android storage may lack hard links or suitable permissions. NMLB does not request permissions, transfer files or scan the phone. A hidden proot environment can obscure Android indicators.
+Choose **4** and enter a number to assess a valid local hardware report. Press **I** to open an external file by path, or Enter to return. Import reads the file without copying it into the library. Transfer files yourself after checking their contents. NMLB does not request permissions or transfer files automatically.
 
 ```sh
 nmlb manual --label "Lab PC" -o machine.json

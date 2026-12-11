@@ -34,18 +34,13 @@ class Context:
     kernel_arch: str | None = None
     python_process_bits: int | None = None
 
-    @property
-    def mobile(self):
-        return self.system == "android" or self.android
-
     @staticmethod
-    def mobile_environment(root, env):
+    def android_environment(root, env):
         if sys.platform == "android" or hasattr(sys, "getandroidapilevel"):
             return True
         android = any(
-            env.get(k) for k in ("TERMUX_VERSION", "ANDROID_ROOT", "ANDROID_DATA")
+            env.get(k) for k in ("ANDROID_ROOT", "ANDROID_DATA")
         )
-        android |= "termux" in env.get("PREFIX", "").lower()
         android |= any(
             (root / path).exists()
             for path in ("system/build.prop", "system/bin/app_process")
@@ -54,7 +49,7 @@ class Context:
 
     @classmethod
     def local(cls, root, env):
-        android = cls.mobile_environment(root, env)
+        android = cls.android_environment(root, env)
         kernel = os.uname() if hasattr(os, "uname") else None
         return cls(
             sys.platform,

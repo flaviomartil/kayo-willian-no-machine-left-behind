@@ -36,8 +36,6 @@ Execute `nmlb`, digite **1** e pressione **Enter**. O resumo mostra processador,
 
 Os relatórios de hardware ficam na pasta Documentos configurada, em `NMLB/reports`. Se ela estiver indisponível, o destino será `~/NMLB/reports`. Revise os relatórios antes de compartilhar.
 
-**No Termux**, use `python -B -m nmlb` na pasta do projeto com Python 3.11 ou superior. As opções 2, 4, 5 e 6 ficam disponíveis. Os relatórios usam a pasta pessoal privada. Os testes simularam Android. A validação física está pendente.
-
 Se a entrada ou a saída estiver redirecionada, `nmlb` sozinho exibe a ajuda. Para uma verificação direta sem salvar relatórios, use `nmlb check`.
 
 ```sh

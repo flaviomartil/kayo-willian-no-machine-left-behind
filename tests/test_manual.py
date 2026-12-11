@@ -1,4 +1,4 @@
-"""Simulated computers and Android contexts. No physical device captures."""
+"""Simulated computers on Linux. No physical device captures."""
 
 import io
 import os
@@ -15,7 +15,7 @@ from nmlb.manual import capacity
 from nmlb.model import SCHEMA, dumps, loads, walk_facts
 from nmlb.scan import Context
 
-ANDROID = Context("android", False, 10000, "3.13", "phone-release", "aarch64", 64)
+LINUX = Context("linux", False, 10000, "3.13", "host-release", "aarch64", 64)
 FULL = [
     "Example",
     "Lab PC",
@@ -54,18 +54,17 @@ def answers(monkeypatch, values):
 
 
 def forbid(*args):
-    pytest.fail("Must not inspect the phone")
+    pytest.fail("Must not inspect the local computer")
 
 
 @pytest.mark.parametrize("lang", ["en", "pt-BR"])
-@pytest.mark.parametrize("context", [ANDROID, Context("linux", True, 10000, "3.11")])
-def test_complete(lang, context, monkeypatch, capsys, home):
+def test_complete(lang, monkeypatch, capsys, home):
     monkeypatch.setattr(cli, "scan", forbid)
     answers(
         monkeypatch,
         [*FULL, "999", "6", "4096", "4096 MiB", "2", "Updated", "a", "Alias"],
     )
-    assert cli.main(["--lang", lang, "manual", "-o", "-"], context=context) == 0
+    assert cli.main(["--lang", lang, "manual", "-o", "-"], context=LINUX) == 0
     out, err = capsys.readouterr()
     msg = cli.messages(lang)
     assert msg["bad_answer"] in err and msg["review"] in err and msg["uses"] in err
@@ -75,7 +74,7 @@ def test_complete(lang, context, monkeypatch, capsys, home):
     assert r["label"] == "Alias" and r["machine"]["model"]["value"] == "Updated"
     assert all(f["source"] in ("manual", "unknown") for f in walk_facts(r))
     assert r["os"]["kernel_arch"]["value"] is None
-    assert "phone-release" not in out + err
+    assert "host-release" not in out + err
     assert r["memory"]["installed_bytes"]["value"] == 4 * 2**30
     assert r["storage"]["devices"][0]["size_bytes"]["value"] == 32000000000
     assert r["firmware"]["uefi_bitness"]["value"] == 64
@@ -93,7 +92,7 @@ def test_all_unknown(skip, monkeypatch, capsys):
     answers(monkeypatch, [skip] * 14 + ["a"])
     assert (
         cli.main(
-            ["--lang", "en", "manual", "--label", "Lab", "-o", "-"], context=ANDROID
+            ["--lang", "en", "manual", "--label", "Lab", "-o", "-"], context=LINUX
         )
         == 0
     )
@@ -111,7 +110,7 @@ def test_all_unknown(skip, monkeypatch, capsys):
 )
 def test_cancel(values, home, monkeypatch, capsys):
     answers(monkeypatch, values)
-    assert cli.main(["manual"], context=ANDROID) == 2
+    assert cli.main(["manual"], context=LINUX) == 2
     assert not list(home.iterdir()) and not capsys.readouterr().out
 
 
@@ -146,7 +145,7 @@ def test_edit_dependent_answers(monkeypatch, capsys):
             "",
         ],
     )
-    assert cli.main(["manual", "-o", "-"], context=ANDROID) == 0
+    assert cli.main(["manual", "-o", "-"], context=LINUX) == 0
     report = loads(capsys.readouterr().out.encode())
     assert report["firmware"]["boot_mode"]["value"] == "bios"
     assert report["firmware"]["uefi_bitness"]["value"] is None
@@ -188,22 +187,20 @@ def configure(home, path):
     (config / "user-dirs.dirs").write_text(f'XDG_DOCUMENTS_DIR="{path}"\n')
 
 
-@pytest.mark.parametrize("mobile", [False, True])
-def test_destination(home, monkeypatch, mobile, context, capsys):
+def test_destination(home, monkeypatch, context, capsys):
     docs = home / "Meus documentos"
     docs.mkdir(mode=0o700)
     configure(home, "$HOME/Meus documentos")
-    base = home if mobile else docs
-    folder = base / "NMLB/reports"
-    assert reports.library(mobile) == folder and not folder.exists()
+    folder = docs / "NMLB/reports"
+    assert reports.library() == folder and not folder.exists()
     answers(monkeypatch, FULL + ["a", "Work"])
-    assert cli.main(["manual"], context=ANDROID if mobile else context) == 0
+    assert cli.main(["manual"], context=context) == 0
     (path,) = folder.iterdir()
     assert loads(path.read_bytes())["label"] == "Work"
     assert stat.S_IMODE(folder.stat().st_mode) == 0o700
     assert stat.S_IMODE(path.stat().st_mode) == 0o600
     assert str(home) not in capsys.readouterr().err
-    assert cli.main(["assess", str(path)], context=ANDROID) == 0
+    assert cli.main(["assess", str(path)], context=LINUX) == 0
 
 
 @pytest.mark.parametrize(
@@ -222,7 +219,7 @@ def test_fallback(home, path):
     (home / "unsafe").mkdir()
     (home / "unsafe").chmod(0o777)
     (home / "link").symlink_to(home)
-    assert reports.library(False) == home / "NMLB/reports"
+    assert reports.library() == home / "NMLB/reports"
     assert not (home / "NMLB").exists()
 
 
@@ -233,7 +230,7 @@ def test_absolute_docs_and_config(home, monkeypatch):
     docs.mkdir(mode=0o700)
     (config / "user-dirs.dirs").write_text(f'XDG_DOCUMENTS_DIR="{docs}"')
     monkeypatch.setenv("XDG_CONFIG_HOME", str(config))
-    assert reports.library(False) == docs / "NMLB/reports"
+    assert reports.library() == docs / "NMLB/reports"
 
 
 def test_same_second(home, report, monkeypatch):
@@ -241,7 +238,7 @@ def test_same_second(home, report, monkeypatch):
     for name in ("One", "Two"):
         assert cli.main(["scan", "--force", "--label", name]) == 0
     assert {
-        loads(p.read_bytes())["label"] for p in reports.library(False).iterdir()
+        loads(p.read_bytes())["label"] for p in reports.library().iterdir()
     } == {"One", "Two"}
 
 
@@ -253,7 +250,7 @@ def test_no_unsafe_directory(home, report, monkeypatch):
 
 
 def test_ignore_invalid_saved(home, report, monkeypatch, capsys):
-    folder = reports.library(False, True)
+    folder = reports.library(True)
     (folder / "bad.json").write_bytes(b"{}")
     (folder / "bad-link.json").symlink_to(folder / "safe.json")
     os.mkfifo(folder / "pipe.json")
@@ -261,53 +258,22 @@ def test_ignore_invalid_saved(home, report, monkeypatch, capsys):
     (folder / "control.json").write_bytes(data.replace(b"LabPC", rb"\u001b[31mLab\nPC"))
     (folder / "safe.json").write_bytes(data)
     answers(monkeypatch, ["2", "1"])
-    assert reports.browse(False, cli.messages("en"), lambda k: None) == data
+    assert reports.browse(cli.messages("en"), lambda k: None) == data
     out = capsys.readouterr().out
     assert "1  LabPC" in out and "2  " not in out and "\033" not in out
 
 
-def test_termux_navigation(home, monkeypatch, capsys):
-    monkeypatch.setattr(cli, "scan", forbid)
-    answers(
-        monkeypatch,
-        ["1", "3", "2", "/q", "5", "2", "2", *FULL, "s", "Laptop", "4", "1", "6"],
-    )
-    monkeypatch.setattr(sys.stdin, "isatty", lambda: True)
-    monkeypatch.setattr(sys.stdout, "isatty", lambda: True)
-    assert cli.main([], context=ANDROID) == 0
-    out, err = capsys.readouterr()
-    assert "Analyze this" not in out and "Salvar relatório de hardware" not in out
-    assert "Laptop" in out and "Possibilidades de uso" in out
-    assert cli.messages("en")["cancelled"] in err
-
-
-def test_android_external_import(home, report, monkeypatch, capsys):
+def test_external_import(home, report, monkeypatch, capsys):
     monkeypatch.setattr(cli, "scan", forbid)
     path = home / "external.json"
     path.write_bytes(dumps(report))
     answers(monkeypatch, ["4", "i", str(path), "6"])
     monkeypatch.setattr(sys.stdin, "isatty", lambda: True)
     monkeypatch.setattr(sys.stdout, "isatty", lambda: True)
-    assert cli.main([], context=ANDROID) == 0
+    assert cli.main([], context=LINUX) == 0
     out, err = capsys.readouterr()
     assert "Synthetic CPU" in out and not err
     assert not (home / "NMLB").exists()
-
-
-def test_legacy_termux_no_local_inventory(home, monkeypatch, capsys):
-    monkeypatch.setenv("TERMUX_VERSION", "simulation")
-    monkeypatch.setattr(Context, "local", forbid)
-    answers(monkeypatch, [""] * 14 + ["s", ""])
-    assert cli.main(["manual", "-o", "-"]) == 0
-    assert loads(capsys.readouterr().out.encode())["mode"] == "manual"
-
-
-@pytest.mark.parametrize("cmd", ["scan", "check"])
-def test_mobile_refuses_automatic(cmd, home, capsys, monkeypatch):
-    monkeypatch.setenv("TERMUX_VERSION", "simulation")
-    assert cli.main([cmd]) == 4
-    assert "nmlb manual" in capsys.readouterr().err
-    assert not list(home.iterdir())
 
 
 def test_protect_manual_output(home, monkeypatch):
@@ -320,7 +286,7 @@ def test_protect_manual_output(home, monkeypatch):
 
 
 def test_library_changed_after_display(home, report, monkeypatch):
-    folder = reports.library(False, True)
+    folder = reports.library(True)
     path = folder / "machine.json"
     path.write_bytes(dumps(report))
 
@@ -331,5 +297,5 @@ def test_library_changed_after_display(home, report, monkeypatch):
 
     monkeypatch.setattr("builtins.input", replace)
     warnings = []
-    assert reports.browse(False, cli.messages("en"), warnings.append) is None
+    assert reports.browse(cli.messages("en"), warnings.append) is None
     assert warnings == ["invalid"]

@@ -14,7 +14,7 @@ python -B -m nmlb scan --label "Lab PC"
 
 See the [installation and menu guide](../../README.md). Use `scan --verbose` for collector IDs and statuses on stderr. The JSON stays unchanged.
 
-Global options precede `scan`. Language selection uses `--lang en|pt-BR`, then `NMLB_LANG`, then the message locale, defaulting to English. All output is plain text or JSON, including with `NO_COLOR` or `--no-color`. Android and Termux indicators block scanning. A hidden proot environment may escape detection. Record details manually in that case. Use [assess](assess.md) to interpret a report. Use the [manual questionnaire](manual.md) on Linux or Termux.
+Global options precede `scan`. Language selection uses `--lang en|pt-BR`, then `NMLB_LANG`, then the message locale, defaulting to English. All output is plain text or JSON, including with `NO_COLOR` or `--no-color`. NMLB requires GNU/Linux. Use [assess](assess.md) to interpret a report. Use the [manual questionnaire](manual.md) on GNU/Linux.
 
 ## Reading the result
 

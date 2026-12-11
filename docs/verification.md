@@ -11,9 +11,9 @@ Verificações locais em Linux na branch de fundação baseada em `c2692d2`.
 | 3.14.10 | 93 passed / passaram | OK |
 | 3.15.2 | 93 passed / passaram | OK |
 
-Ruff 0.17.7 passed lint and formatting checks. Each isolated installation ran Portuguese help and a local scan outside the checkout. Python 3.10.22 returned 4 with bilingual guidance. Python 3.8 syntax was checked via AST. Synthetic trees, injected failures and simulated Android signals are separate from the unprivileged development scan. No user hardware or GitHub Actions runner was tested.
+Ruff 0.17.7 passed lint and formatting checks. Each isolated installation ran Portuguese help and a local scan outside the checkout. Python 3.10.22 returned 4 with bilingual guidance. Python 3.8 syntax was checked via AST. Synthetic trees, injected failures are separate from the unprivileged development scan. No user hardware or GitHub Actions runner was tested.
 
-Ruff 0.17.7 aprovou as verificações de código e formatação. Cada instalação isolada executou a ajuda em português e uma coleta local fora do clone. Python 3.10.22 retornou 4 com orientação bilíngue. A sintaxe do Python 3.8 foi verificada via AST. Árvores sintéticas, falhas injetadas e sinais simulados de Android são distintos da coleta sem privilégios no ambiente de desenvolvimento. Não houve testes no hardware do mantenedor nem em um executor do GitHub Actions.
+Ruff 0.17.7 aprovou as verificações de código e formatação. Cada instalação isolada executou a ajuda em português e uma coleta local fora do clone. Python 3.10.22 retornou 4 com orientação bilíngue. A sintaxe do Python 3.8 foi verificada via AST. Árvores sintéticas, falhas injetadas são distintos da coleta sem privilégios no ambiente de desenvolvimento. Não houve testes no hardware do mantenedor nem em um executor do GitHub Actions.
 
 ## Stage 2 · Etapa 2
 
@@ -60,6 +60,12 @@ Verificação local em Linux sobre a base `aa82dcf`. Os 318 testes passaram em c
 
 ## Stage 4 · Etapa 4
 
-Local Linux verification based on `264d096`. CPython 3.11.18, 3.12.14, 3.13.18, 3.14.10 and 3.15.2 each passed 364 tests. Ruff checks passed. In each isolated wheel installation, manual output with unknown answers was assessed in a simulated Termux environment, alongside Linux scan, check and assessment checks. Python 3.10 returned 4. A PTY on Linux with TERMUX_VERSION set exercised the Portuguese questionnaire, correction, save, immediate assessment and reopening by number. No physical Android device or transfer was tested.
+Historical verification at `21e9c4c`: 364 tests passed on each of the five Python versions above. Ruff passed. These results describe the earlier revision, not the current Linux-only scope.
 
-Verificação local em Linux sobre a base `264d096`. Cada uma das cinco versões acima passou nos 364 testes. Ruff aprovou análise e formatação. Cada instalação isolada do pacote gerou e avaliou um relatório manual com respostas desconhecidas em Termux simulado, além dos testes de coleta, verificação e avaliação em Linux. Python 3.10 retornou 4. Em pseudoterminal Linux com TERMUX_VERSION definido, foram testados o questionário em português, correção, gravação, avaliação imediata e reabertura por número. Nenhum aparelho Android físico ou transferência real foi testado.
+Verificação histórica em `21e9c4c`: 364 testes passaram em cada uma das cinco versões de Python acima. Ruff aprovou. Esses resultados descrevem a revisão anterior, não o escopo atual exclusivo de GNU/Linux.
+
+## Physical verification · Verificação física
+
+Fedora 45 (Core i7-3770): installation via pipx, local collection and assessment, compact and detailed views. Debian 13 (Positivo Motion): local collection, eMMC observations, assessment, saving and reopening by number. Active SMART queries remain unvalidated and disabled. The manual questionnaire on GNU/Linux still requires physical verification.
+
+Fedora 45 (Core i7-3770): instalação via pipx, coleta e avaliação locais, resumo e detalhes. Debian 13 (Positivo Motion): coleta local, observações de eMMC, avaliação, gravação e reabertura por número. Consultas SMART ativas continuam sem validação e desabilitadas. O questionário manual em GNU/Linux ainda requer validação física.
