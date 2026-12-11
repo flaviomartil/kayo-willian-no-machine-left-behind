@@ -493,3 +493,19 @@ def test_references_and_messages(scanned):
     r["profiles"][0]["basis"]["url"] = "https://invalid.example/"
     with pytest.raises(ValueError):
         validate_assessment(r, rules)
+
+
+@pytest.mark.parametrize("lang", ["en", "pt-BR"])
+def test_compact_warnings(scanned, lang):
+    from nmlb.summary import summary
+
+    msg = messages(lang)
+    disk = scanned["storage"]["devices"][0]
+    disk["health"]["smart_overall"] = detected("failed", "smartctl")
+    text = summary(scanned, result(scanned), msg, {}, width=40).decode()
+    assert max(map(len, text.splitlines())) <= 40
+    assert msg["critical"] in text and msg["no_choice"] in text
+    assert msg["short_smart_failed"].format(device="disk0") in " ".join(text.split())
+    for days, key in [(181, "stale"), (-1, "untrusted")]:
+        r = result(scanned, NOW + timedelta(days=days))
+        assert msg["short_" + key] in summary(scanned, r, msg, {}).decode()

@@ -1,4 +1,4 @@
-# First Scan · Etapa 3
+# Coleta de hardware
 
 [English](../en/scan.md)
 
@@ -12,7 +12,7 @@ python -B -m nmlb --lang pt-BR scan -o -
 python -B -m nmlb scan --label "PC de laboratório"
 ```
 
-Para instalar opcionalmente, execute `python -m venv .venv` e `.venv/bin/python -m pip install .`. Depois use `.venv/bin/nmlb --help`. A instalação pode precisar de acesso às dependências de compilação.
+Consulte o [guia de instalação e menu](../../README.pt-BR.md). Use `scan --verbose` para ver identificadores e estados dos coletores na saída de erros. O JSON permanece igual.
 
 As opções globais vêm antes de `scan`. A escolha de idioma segue a ordem `--lang en|pt-BR`, `NMLB_LANG` e localidade das mensagens, com inglês por padrão. Toda saída usa texto simples ou JSON, inclusive com `NO_COLOR` ou `--no-color`. Indícios de Android e Termux bloqueiam a coleta. Um ambiente proot pode ocultá-los. Nesse caso, anote os dados manualmente. Use [assess](assess.md) para interpretar o relatório. O questionário permanece indisponível.
 

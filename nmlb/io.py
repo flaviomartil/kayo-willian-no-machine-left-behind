@@ -1,5 +1,6 @@
 """Atomic publication inside a trusted Linux directory."""
 
+import hashlib
 import os
 import secrets
 import stat
@@ -52,7 +53,11 @@ def inspect(fd, name):
     return info
 
 
-def previous(fd, name, validate, source):
+# Keep the existing edit check without printing a digest in the compact report.
+SUMMARY_DIGEST = "user.nmlb.summary.sha256"
+
+
+def previous(fd, name, validate, source, text_report):
     info = inspect(fd, name)
     if info is None:
         return None
@@ -65,17 +70,30 @@ def previous(fd, name, validate, source):
         data = stream.read(LIMIT + 1)
         if len(data) > LIMIT:
             raise ValueError
-        validate(data)
+        if text_report and data.startswith("NMLB · ".encode()):
+            if os.getxattr(handle, SUMMARY_DIGEST) != hashlib.sha256(data).digest():
+                raise ValueError("Edited assessment")
+        else:
+            validate(data)
     return info
 
 
-def publish(path, data, force=False, *, validate=loads, source=None):
+def publish(
+    path,
+    data,
+    force=False,
+    *,
+    validate=loads,
+    source=None,
+    text_report=False,
+    compact=False,
+):
     target = Path(path)
     if not target.name or target.name == ".." or str(path).endswith(("/", "/.")):
         raise PermissionError
     with directory(target.parent) as fd:
         name = target.name
-        old = previous(fd, name, validate, source) if force else None
+        old = previous(fd, name, validate, source, text_report) if force else None
         temp = ".nmlb-" + secrets.token_hex(16)
         handle = os.open(
             temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=fd
@@ -84,6 +102,14 @@ def publish(path, data, force=False, *, validate=loads, source=None):
             with os.fdopen(handle, "wb") as stream:
                 stream.write(data)
                 stream.flush()
+                if compact:
+                    try:
+                        os.setxattr(
+                            handle, SUMMARY_DIGEST, hashlib.sha256(data).digest()
+                        )
+                    except OSError:
+                        # Saving still works. Future replacement fails closed without the attribute.
+                        pass
                 os.fsync(stream.fileno())
             with directory(target.parent) as check:
                 if not os.path.samestat(os.fstat(fd), os.fstat(check)):

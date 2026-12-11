@@ -13,6 +13,12 @@ python -B -m nmlb assess - < machine.json
 
 The command evaluates the supplied machine, even on a different computer. It does not scan, run SMART queries or contact a service. Text goes to stdout by default. Use `-` for stdin or stdout. Language selection follows [scan](scan.md). JSON uses stable English identifiers, message keys and parameters. The text renderer translates those keys.
 
+## Quick check or saved report
+
+`nmlb check` scans once and evaluates the result in memory. It writes no report unless given `-o PATH`. Like a scan, it returns 6 if no hardware facts were detected. `nmlb assess machine.json` reads only the saved inventory. Both use the same rules.
+
+The default summary shows up to three drive capacities and counts additional drives. Rounded binary units describe capacity, never free space. Only active candidates appear. Use `--verbose` for thresholds, evidence, checksums, sources and research entries. Use `--format json` for the full AssessmentReport with exact evidence values. To keep the complete inventory, save it separately with `nmlb scan -o machine.json`.
+
 ## How to read a decision
 
 Read critical findings first. Then check the target disk, evidence, installation thresholds and pending items. Both profiles screen the Debian 13 amd64 installer. A candidate still needs checks for free space, swap, boot media, hardware support, network service and actual workload. The tool cannot guarantee performance, reliability, physical safety or compatibility.
@@ -49,4 +55,4 @@ The [AssessmentReport 0.1 schema](../../schemas/assessment-0.1.schema.json) reco
 
 ## Files and exit codes
 
-Use a regular UTF-8 MachineReport 0.1 file up to 2 MiB. Invalid or unsupported input returns 3. A valid but inconclusive assessment returns 0. Usage errors return 2, unsafe output 5 and interruption 130. The [safe output rules](scan.md#saving-safely) apply. With `--force`, only a previous assessment of the same format can be replaced. The text format has a header and a checksum to detect edits. Keep the input and output separate. Redirection by the shell is outside these safeguards.
+Use a regular UTF-8 MachineReport 0.1 file up to 2 MiB. Invalid or unsupported input returns 3. A valid but inconclusive assessment returns 0. Usage errors return 2, unsafe output 5 and interruption 130. The [safe output rules](scan.md#saving-safely) apply. With `--force`, only a previous assessment of the same format can be replaced. Verbose text includes a checksum to detect edits. Compact files store it in a user extended attribute. If the filesystem lacks this feature or a copy loses the attribute, use a new filename because replacement is refused. Keep the input and output separate. Redirection by the shell is outside these safeguards.

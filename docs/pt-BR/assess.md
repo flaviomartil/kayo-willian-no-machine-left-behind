@@ -13,6 +13,12 @@ python -B -m nmlb --lang pt-BR assess - < machine.json
 
 O comando avalia a máquina descrita no arquivo, mesmo em outro computador. Ele não executa coleta, consultas SMART nem conexões externas. O texto vai para stdout por padrão. Use `-` para stdin ou stdout. A seleção de idioma segue o [scan](scan.md). O JSON usa identificadores estáveis em inglês, chaves de mensagem e parâmetros. A saída textual traduz essas chaves.
 
+## Verificação direta ou relatório salvo
+
+`nmlb check` coleta uma vez e avalia o resultado em memória. Só grava um relatório se receber `-o CAMINHO`. Como a coleta, retorna 6 se nenhum dado de hardware for detectado. `nmlb assess machine.json` lê apenas o inventário salvo. Ambos usam as mesmas regras.
+
+O resumo mostra a capacidade de até três discos e informa quantos outros existem. As unidades binárias arredondadas representam capacidade total. O espaço livre precisa ser verificado à parte. Só aparecem opções candidatas ativas. Use `--verbose` para ver limites, evidências, somas de verificação, fontes e referências de pesquisa. Use `--format json` para obter o AssessmentReport completo com valores exatos das evidências. Para guardar todo o inventário, salve-o separadamente com `nmlb scan -o machine.json`.
+
 ## Como ler o veredito
 
 Leia primeiro os achados críticos. Depois confira o disco alvo, as evidências, os requisitos de instalação e as pendências. Ambos os perfis usam o instalador Debian 13 amd64 como referência. Mesmo um candidato exige verificação de espaço livre, swap, mídia de boot, suporte ao hardware, serviço de rede e carga real. A ferramenta não garante desempenho, confiabilidade, segurança física ou compatibilidade.
@@ -49,4 +55,4 @@ O [esquema AssessmentReport 0.1](../../schemas/assessment-0.1.schema.json) regis
 
 ## Arquivos e códigos de saída
 
-Use um arquivo regular MachineReport 0.1 em UTF-8 de até 2 MiB. Entrada inválida ou incompatível retorna 3. Uma avaliação válida, mesmo inconclusiva, retorna 0. Erro de uso retorna 2, saída insegura 5 e interrupção 130. Aplicam-se as [regras de gravação segura](scan.md#como-salvar-com-segurança). Com `--force`, somente uma avaliação anterior do mesmo formato pode ser substituída. O texto tem cabeçalho e soma de verificação para detectar edições. Mantenha entrada e saída separadas. O redirecionamento pelo shell fica fora dessas proteções.
+Use um arquivo regular MachineReport 0.1 em UTF-8 de até 2 MiB. Entrada inválida ou incompatível retorna 3. Uma avaliação válida, mesmo inconclusiva, retorna 0. Erro de uso retorna 2, saída insegura 5 e interrupção 130. Aplicam-se as [regras de gravação segura](scan.md#como-salvar-com-segurança). Com `--force`, somente uma avaliação anterior do mesmo formato pode ser substituída. O texto detalhado inclui uma soma de verificação para detectar edições. O resumo guarda essa soma em um atributo estendido do arquivo. Se o sistema de arquivos não oferecer esse recurso ou uma cópia perder o atributo, use um novo nome porque a substituição será recusada. Mantenha entrada e saída separadas. O redirecionamento pelo shell fica fora dessas proteções.

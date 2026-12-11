@@ -1,4 +1,4 @@
-# First Scan · Stage 3
+# Hardware scan
 
 [Português do Brasil](../pt-BR/scan.md)
 
@@ -12,7 +12,7 @@ python -B -m nmlb --lang en scan -o -
 python -B -m nmlb scan --label "Lab PC"
 ```
 
-For an optional installation, run `python -m venv .venv` and `.venv/bin/python -m pip install .`, then use `.venv/bin/nmlb --help`. Installation may need access to build dependencies.
+See the [installation and menu guide](../../README.md). Use `scan --verbose` for collector IDs and statuses on stderr. The JSON stays unchanged.
 
 Global options precede `scan`. Language selection uses `--lang en|pt-BR`, then `NMLB_LANG`, then the message locale, defaulting to English. All output is plain text or JSON, including with `NO_COLOR` or `--no-color`. Android and Termux indicators block scanning. A hidden proot environment may escape detection. Record details manually in that case. Use [assess](assess.md) to interpret a report. The questionnaire remains unavailable.
 

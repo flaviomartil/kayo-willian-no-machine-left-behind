@@ -22,11 +22,12 @@ def show(item, msg):
     return f"{item['path']} = {value} ({' · '.join(filter(None, [origin, detail]))})"
 
 
-def render(report, msg, references):
+def render(report, msg, references, hardware=()):
     rules = report["rules"]
     lines = [
         HEADER,
         msg["title"],
+        *hardware,
         msg["rules"].format(**rules, time=report["generated_at"]),
         msg[rules["clock_status"]],
         "SHA-256 " + report["input"]["sha256"],

@@ -34,8 +34,12 @@ def load_rules():
 
 
 def assess(data, now, rules):
+    return assess_with_machine(data, now, rules)[1]
+
+
+def assess_with_machine(data, now, rules):
     machine = loads(data)
-    return evaluate(
+    return machine, evaluate(
         machine,
         sha256=hashlib.sha256(data).hexdigest(),
         now=now,

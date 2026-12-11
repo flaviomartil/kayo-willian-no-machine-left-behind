@@ -51,3 +51,9 @@ As verificações locais antes da publicação incluíram Ruff, instalações is
 In the Motion simulation, usable RAM falls between the desktop minimum and recommendation. eMMC A and B indicate 0–10% and 50–60% estimated consumption respectively. Pre-EOL is normal. Battery retention remains unknown because design capacity is missing.
 
 Na simulação do Motion, a RAM utilizável está entre o mínimo e o recomendado para desktop. A e B do eMMC indicam consumo estimado de 0–10% e 50–60%, respectivamente. O pre-EOL é normal. A retenção da bateria permanece desconhecida por falta da capacidade de projeto.
+
+## Terminal UX · Interface de terminal
+
+Local Linux verification from the changes based on `aa82dcf`. Each of CPython 3.11.18, 3.12.14, 3.13.18, 3.14.10 and 3.15.2 passed 318 tests. Ruff lint and formatting passed. The isolated wheel ran help, scan, check, verbose output and assessment in text and JSON on all five versions. The Python 3.10 launcher returned 4. A PTY session exercised invalid input, check and exit. The Fedora and Motion scenarios are simulations. A separate venv installation ran the command outside the checkout. pipx refused metadata storage because this sandbox maps the root directory owner to nobody.
+
+Verificação local em Linux sobre a base `aa82dcf`. Os 318 testes passaram em cada uma das cinco versões de CPython acima. Ruff aprovou a análise e a formatação. O pacote instalado em ambientes isolados executou ajuda, coleta, verificação, saída detalhada e avaliação em texto e JSON nas cinco versões. O lançador retornou 4 no Python 3.10. Em pseudoterminal foram testadas entrada inválida, verificação e saída. Fedora e Motion são simulações. Uma instalação separada via venv executou o comando fora do projeto. O pipx recusou a gravação de metadados porque neste ambiente o proprietário da raiz aparece como nobody.

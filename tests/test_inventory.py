@@ -451,7 +451,10 @@ def test_simulated_assessments(request, scenario, desktop, server, context):
     from nmlb.report_text import render
 
     root = request.getfixturevalue(scenario)
-    data = dumps(scan(context, root))
+    from nmlb.summary import summary
+
+    machine = scan(context, root)
+    data = dumps(machine)
     rules = load_rules()
     r = assess(data, datetime(2026, 12, 11, tzinfo=timezone.utc), rules)
     validate_assessment(r, rules)
@@ -460,6 +463,29 @@ def test_simulated_assessments(request, scenario, desktop, server, context):
     assert [p["verdict"] for p in r["distributions"][:2]] == [desktop, server]
     assert all(p["verdict"] == "not_evaluable" for p in r["distributions"][2:])
     for lang in ("en", "pt-BR"):
+        msg = messages(lang)
+        compact = summary(machine, r, msg, {}).decode()
+        assert "Debian 13" in compact and msg["short_candidate"] in compact
+        assert all(
+            t not in compact
+            for t in (
+                "antiX",
+                "Debian 12",
+                "PRIVATE-CANARY",
+                "SHA-256",
+                "https:",
+                "storage.devices",
+            )
+        )
+        if scenario == "motion":
+            assert (
+                msg["short_limited"] in compact
+                and msg["short_battery_missing"] in compact
+            )
+            assert "29" + msg["decimal"] + "1 GiB" in compact
+            assert msg["no_desktop"] in compact and msg["both_modes"] not in compact
+        else:
+            assert msg["both_modes"] in compact
         text = render(r, messages(lang), rules["references"]).decode()
         assert "PRIVATE-CANARY" not in text
         if scenario == "motion":
