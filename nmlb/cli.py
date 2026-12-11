@@ -2,12 +2,15 @@ import argparse
 import json
 import os
 import sys
+from datetime import datetime, timezone
 from importlib.resources import files
 from pathlib import Path
 
-from .io import publish
+from .assessment import assess, load_rules, validate_assessment, validate_previous
+from .io import publish, read_report
 from .model import dumps, walk_facts
 from .render import clean
+from .report_text import render, validate_text
 from .scan import VERSION, Context, scan
 
 
@@ -25,10 +28,16 @@ def parse(argv):
     parser.add_argument("--lang", choices=["en", "pt-BR"])
     parser.add_argument("--no-color", action="store_true")
     parser.add_argument("--version", action="store_true")
-    sub = parser.add_subparsers(dest="command").add_parser("scan")
+    commands = parser.add_subparsers(dest="command")
+    sub = commands.add_parser("scan")
     sub.add_argument("-o", dest="output")
     sub.add_argument("--force", action="store_true")
     sub.add_argument("--label")
+    evaluation = commands.add_parser("assess")
+    evaluation.add_argument("report", nargs="?")
+    evaluation.add_argument("--format", choices=("text", "json"), default="text")
+    evaluation.add_argument("-o", dest="output", default="-")
+    evaluation.add_argument("--force", action="store_true")
     return parser.parse_args(argv)
 
 
@@ -49,7 +58,7 @@ def main(argv=None, *, root=Path("/"), context=None):
     # Select translated usage errors even when argument parsing fails.
     language = None
     for index, token in enumerate(argv):
-        if token == "scan":
+        if token in ("scan", "assess"):
             break
         if token == "--lang" and index + 1 < len(argv):
             language = argv[index + 1]
@@ -69,11 +78,19 @@ def main(argv=None, *, root=Path("/"), context=None):
             if not args.command or args.help:
                 print(msg[args.command or "help"])
                 return 0
-            if args.label is not None and not 1 <= len(clean(args.label)) <= 80:
+            if args.command == "assess" and not args.report:
+                raise ValueError
+            if (
+                args.command == "scan"
+                and args.label is not None
+                and not 1 <= len(clean(args.label)) <= 80
+            ):
                 raise ValueError
         except ValueError:
             warn("usage")
             return 2
+        if args.command == "assess":
+            return run_assessment(args, msg, warn)
         report = scan(context or Context.local(root, os.environ), root)
         if args.label is not None:
             report["label"] = clean(args.label)
@@ -129,3 +146,40 @@ def main(argv=None, *, root=Path("/"), context=None):
     except Exception:
         warn("internal")
         return 1
+
+
+def run_assessment(args, msg, warn):
+    rules = load_rules()
+    try:
+        data, source = read_report(
+            args.report, sys.stdin.buffer if args.report == "-" else None
+        )
+        result = assess(data, datetime.now(timezone.utc), rules)
+    except (OSError, ValueError, OverflowError, RecursionError):
+        warn("invalid")
+        return 3
+    validate_assessment(result, rules)
+    if args.format == "json":
+        output = (
+            json.dumps(
+                result, sort_keys=True, ensure_ascii=False, allow_nan=False, indent=2
+            )
+            + "\n"
+        ).encode()
+
+        def validate(data):
+            validate_previous(data, rules)
+    else:
+        output = render(result, msg, rules["references"])
+        validate = validate_text
+    try:
+        if args.output == "-":
+            sys.stdout.buffer.write(output)
+            sys.stdout.buffer.flush()
+        else:
+            publish(args.output, output, args.force, validate=validate, source=source)
+            warn("saved")
+    except (ValueError, OSError):
+        warn("output")
+        return 5
+    return 0

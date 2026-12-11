@@ -21,7 +21,7 @@ include = ["nmlb", "nmlb.*"]
 namespaces = false
 
 [tool.setuptools.package-data]
-nmlb = ["i18n/*.json", "*.schema.json"]
+nmlb = ["i18n/*.json", "rules/*.json", "*.schema.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

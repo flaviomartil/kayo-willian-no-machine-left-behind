@@ -1,3 +1,4 @@
 No Machine Left Behind
-Usage: nmlb [--lang en|pt-BR] [--no-color] [--help] [--version] [scan]
+Usage: nmlb [--lang en|pt-BR] [--no-color] [--help] [--version] [scan|assess]
   scan   Inventory local Linux hardware.
+  assess Evaluate a saved report offline.

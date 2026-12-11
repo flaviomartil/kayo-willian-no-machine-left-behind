@@ -1,4 +1,4 @@
-name: Foundation
+name: NMLB
 on: [push, pull_request]
 permissions:
   contents: read
@@ -26,7 +26,10 @@ jobs:
           python -m venv isolated
           isolated/bin/python -m pip install --no-index --no-deps wheels/*.whl
           isolated/bin/nmlb --lang pt-BR --help | grep "Uso:"
-          isolated/bin/nmlb scan -o - | isolated/bin/python -c 'import sys,nmlb.model as model; model.loads(sys.stdin.buffer.read())'
+          isolated/bin/nmlb scan -o - > machine.json
+          isolated/bin/nmlb assess machine.json --format json > assessment.json
+          isolated/bin/nmlb --lang pt-BR assess - < machine.json | grep 'Avaliação de hardware'
+          isolated/bin/python -c 'import nmlb.assessment as a; a.validate_previous(open("assessment.json", "rb").read(), a.load_rules())'
 
   launcher:
     runs-on: ubuntu-latest

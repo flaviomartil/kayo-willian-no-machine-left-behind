@@ -31,6 +31,10 @@ def emmc(reader, path):
 
 
 def interface(reader, path, name, parts):
+    if any(
+        part == "virtual" or part.startswith("virtio") for part in parts
+    ) or name.startswith(("vd", "xvd")):
+        return unknown("unsupported")
     if name.startswith("mmcblk"):
         return attr(
             reader,

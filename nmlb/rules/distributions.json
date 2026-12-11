@@ -1,0 +1,37 @@
+[
+  {
+    "id": "debian13",
+    "name": "Debian 13",
+    "image": "amd64",
+    "active": true,
+    "verified_at": "2026-12-11",
+    "support_end": null,
+    "reference": "D13-install",
+    "architecture_reference": "D13-arch",
+    "conditions": ["swap", "non_live"],
+    "requirements": {
+      "desktop": {"minimum": "1 GB", "recommended": "2 GB", "disk": "10 GB"},
+      "no_desktop": {"minimum": "512 MB", "recommended": "1 GB", "disk": "4 GB", "installer": "text"}
+    }
+  },
+  {
+    "id": "debian12",
+    "name": "Debian 12",
+    "image": "i386",
+    "active": false,
+    "verified_at": "2026-12-11",
+    "support_end": "2028-06-30",
+    "reference": "D12-lts",
+    "requirements": null
+  },
+  {
+    "id": "antix26",
+    "name": "antiX 26.1",
+    "image": "32/64",
+    "active": false,
+    "verified_at": "2026-12-11",
+    "support_end": null,
+    "reference": "antiX-images",
+    "requirements": null
+  }
+]

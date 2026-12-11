@@ -1,4 +1,4 @@
-# First Scan · Stage 2
+# First Scan · Stage 3
 
 [Português do Brasil](../pt-BR/scan.md)
 
@@ -14,7 +14,7 @@ python -B -m nmlb scan --label "Lab PC"
 
 For an optional installation, run `python -m venv .venv` and `.venv/bin/python -m pip install .`, then use `.venv/bin/nmlb --help`. Installation may need access to build dependencies.
 
-Global options precede `scan`. Language selection uses `--lang en|pt-BR`, then `NMLB_LANG`, then the message locale, defaulting to English. All output is plain text or JSON, including with `NO_COLOR` or `--no-color`. Android and Termux indicators block scanning. A hidden proot environment may escape detection. Record details manually in that case. There is no questionnaire or assessment command in this stage.
+Global options precede `scan`. Language selection uses `--lang en|pt-BR`, then `NMLB_LANG`, then the message locale, defaulting to English. All output is plain text or JSON, including with `NO_COLOR` or `--no-color`. Android and Termux indicators block scanning. A hidden proot environment may escape detection. Record details manually in that case. Use [assess](assess.md) to interpret a report. The questionnaire remains unavailable.
 
 ## Reading the result
 
@@ -27,8 +27,8 @@ The [MachineReport 0.1 schema](../../schemas/machine-0.1.schema.json) defines ty
 - Machine vendor, model and optional BIOS strings come from selected DMI attributes. OS ID and version come from `os-release`, read as data. The kernel release, kernel architecture and Python process width describe the running environment.
 - Storage reports raw capacity in bytes from 512-byte sectors, media, bus, removability and model when available. It excludes partitions, optical and virtual devices such as zram and special MMC regions. The card type distinguishes MMC from SD. For MMC the pre-EOL byte and both lifetime bytes remain separate and uninterpreted. Capacity gives no measure of free space.
 - An observed EFI directory establishes UEFI boot in this environment. Missing EFI evidence leaves boot mode unknown. The firmware width can differ from the CPU width. Secure Boot remains unknown because this build has no validated EFI variable parser.
-- Batteries are identified by power supply type. Estimated retention is 100 × full / design using only matching units (µWh or µAh), positive design capacity and full capacity between zero and 150% of design. The upper bound is a plausibility check. Missing design capacity leaves the percentage unknown. These data cannot establish physical safety.
-- PCI network and display functions are combined with physical network and DRM devices. Driver binding, link state and speed are separate observations. The kernel state `unknown` becomes `kernel_unknown`. No connectivity test runs. The report omits interface names, MAC addresses and raw command output.
+- The power supply type identifies battery entries. An entry without a readable `present` flag can supply measurements while physical presence remains unknown. Estimated retention is 100 × full / design using only matching units (µWh or µAh), positive design capacity and full capacity between zero and 150% of design. The upper bound is a plausibility check. Missing design capacity leaves the percentage unknown. These data cannot establish physical safety.
+- PCI network and display functions are combined with physical network and DRM devices. Driver binding, link state and speed are separate observations. The kernel state `unknown` becomes `kernel_unknown`. An interface name alone cannot identify Ethernet. No connectivity test runs. The report omits interface names, MAC addresses and raw command output.
 
 ### Scope and validation
 

@@ -1,0 +1,9 @@
+{
+  "D13-install": "https://www.debian.org/releases/trixie/amd64/ch03s04.en.html",
+  "D13-arch": "https://www.debian.org/News/2025/20250809",
+  "D12-lts": "https://www.debian.org/News/2026/20260712",
+  "antiX-images": "https://antixlinux.com/download/",
+  "mmc-utils": "https://kernel.googlesource.com/pub/scm/utils/mmc-utils/+/c6692d5f9bf1ab6fbf5694a0b61477621cc4d016/mmc_cmds.c",
+  "smartctl": "https://manpages.debian.org/trixie/smartmontools/smartctl.8.en.html",
+  "power-supply": "https://docs.kernel.org/next/power/power_supply_class.html"
+}

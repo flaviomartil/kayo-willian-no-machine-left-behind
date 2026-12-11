@@ -435,3 +435,66 @@ def test_source_bounds(tmp_path):
     link(tmp_path / "sys/class/dmi/id", tmp_path / "sys/kernel/debug")
     with pytest.raises(PermissionError):
         Reader(tmp_path, time.monotonic() + 1).read("sys/class/dmi/id/product_name")
+
+
+@pytest.mark.parametrize(
+    "scenario,desktop,server",
+    [("fedora", "candidate", "candidate"), ("motion", "limited", "candidate")],
+)
+def test_simulated_assessments(request, scenario, desktop, server, context):
+    """Synthetic Fedora and Positivo Motion simulations, not hardware validations."""
+    from datetime import datetime, timezone
+
+    from nmlb.assessment import SCHEMA as assessment_schema
+    from nmlb.assessment import assess, load_rules, validate_assessment
+    from nmlb.cli import messages
+    from nmlb.report_text import render
+
+    root = request.getfixturevalue(scenario)
+    data = dumps(scan(context, root))
+    rules = load_rules()
+    r = assess(data, datetime(2026, 12, 11, tzinfo=timezone.utc), rules)
+    validate_assessment(r, rules)
+    Draft202012Validator(assessment_schema).validate(r)
+    assert [p["verdict"] for p in r["profiles"]] == [desktop, server]
+    assert [p["verdict"] for p in r["distributions"][:2]] == [desktop, server]
+    assert all(p["verdict"] == "not_evaluable" for p in r["distributions"][2:])
+    for lang in ("en", "pt-BR"):
+        text = render(r, messages(lang), rules["references"]).decode()
+        assert "PRIVATE-CANARY" not in text
+        if scenario == "motion":
+            assert "0–10%" in text and "50–60%" in text
+            assert (
+                "pre-EOL" in text
+                and messages(lang)["battery_missing"].format(device="bat0") in text
+            )
+            assert "network_driver" in r["profiles"][1]["checks"]
+        else:
+            assert "boot" in r["profiles"][0]["checks"]
+
+
+@pytest.mark.parametrize("present,expected", [(None, None), (1, True), (0, False)])
+def test_presence_is_separate_from_enumeration(motion, context, present, expected):
+    if present is not None:
+        put(motion / "sys/class/power_supply/portable", present=present)
+    r = scan(context, motion)
+    check(r)
+    assert r["battery"]["present"]["value"] is expected
+    assert len(r["battery"]["batteries"]) == (0 if present == 0 else 1)
+
+
+def test_network_name_is_not_evidence(tree, context):
+    parent = put(tree / "sys/devices/usb1/1-1/1-1:1.0")
+    interface = put(parent / "net/eth0", type=1)
+    link(interface / "device", parent)
+    link(tree / "sys/class/net/eth0", interface)
+    r = scan(context, tree)
+    check(r)
+    assert r["network"]["ethernet_present"]["value"] is None
+
+
+def test_virtual_topology(tree, context):
+    device(tree, "nvme0n1", "virtual/nvme", 100000000)
+    r = scan(context, tree)
+    check(r)
+    assert r["storage"]["devices"][0]["interface"] == unknown("unsupported")

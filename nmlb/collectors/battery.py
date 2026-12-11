@@ -45,6 +45,8 @@ def capacity(reader, path):
 def battery(reader):
     inv = Inventory(reader)
     items = []
+    confirmed = False
+    uncertain = None
     for name in inv.entries("sys/class/power_supply"):
         path = f"sys/class/power_supply/{name}/"
         kind = attr(reader, path + "type", SOURCE)
@@ -56,15 +58,16 @@ def battery(reader):
             )
             if present["value"] is False:
                 continue
-            if present.get("reason") not in (None, "not_available"):
-                inv.missing(present["reason"])
-                continue
+            if present["value"] is True:
+                confirmed = True
+            else:
+                uncertain = present["reason"]
             items.append(dict(id=f"bat{len(items)}", **capacity(reader, path)))
         if len(items) > 256 or inv.reason == "timeout":
             break
     present = (
-        detected(bool(items), SOURCE)
-        if items or not inv.reason
-        else unknown(inv.reason)
+        detected(confirmed, SOURCE)
+        if confirmed or not (uncertain or inv.reason)
+        else unknown(uncertain or inv.reason)
     )
     return inv.result(items, "batteries", present=present)

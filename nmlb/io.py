@@ -52,25 +52,30 @@ def inspect(fd, name):
     return info
 
 
-def previous(fd, name):
+def previous(fd, name, validate, source):
     info = inspect(fd, name)
     if info is None:
         return None
+    if source is not None and os.path.samestat(info, source):
+        raise PermissionError
     handle = os.open(name, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW, dir_fd=fd)
     with os.fdopen(handle, "rb") as stream:
         if not os.path.samestat(info, os.fstat(handle)):
             raise PermissionError
-        loads(stream.read(LIMIT + 1))
+        data = stream.read(LIMIT + 1)
+        if len(data) > LIMIT:
+            raise ValueError
+        validate(data)
     return info
 
 
-def publish(path, data, force=False):
+def publish(path, data, force=False, *, validate=loads, source=None):
     target = Path(path)
     if not target.name or target.name == ".." or str(path).endswith(("/", "/.")):
         raise PermissionError
     with directory(target.parent) as fd:
         name = target.name
-        old = previous(fd, name) if force else None
+        old = previous(fd, name, validate, source) if force else None
         temp = ".nmlb-" + secrets.token_hex(16)
         handle = os.open(
             temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=fd
@@ -100,3 +105,21 @@ def publish(path, data, force=False):
                 os.unlink(temp, dir_fd=fd)
             except FileNotFoundError:
                 pass
+
+
+def read_report(path, stdin):
+    if path == "-":
+        try:
+            info = os.fstat(stdin.fileno())
+        except (OSError, AttributeError):
+            info = None
+        return stdin.read(LIMIT + 1), info
+    flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_NOCTTY
+    info = os.stat(path, follow_symlinks=False)
+    if not stat.S_ISREG(info.st_mode) or info.st_size > LIMIT:
+        raise ValueError
+    with os.fdopen(os.open(path, flags), "rb") as stream:
+        current = os.fstat(stream.fileno())
+        if not stat.S_ISREG(current.st_mode) or not os.path.samestat(info, current):
+            raise ValueError
+        return stream.read(LIMIT + 1), current

@@ -1,0 +1,8 @@
+{
+  "version": "0.1",
+  "updated_at": "2026-12-11",
+  "profiles": {
+    "light_desktop": "desktop",
+    "light_server": "no_desktop"
+  }
+}

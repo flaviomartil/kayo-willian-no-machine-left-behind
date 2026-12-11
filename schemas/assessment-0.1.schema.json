@@ -1,0 +1,873 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AssessmentReport 0.1",
+  "$defs": {
+    "fact": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256,
+              "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\ud800-\\udfff]+(?![\\s\\S])"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "source": {
+          "enum": [
+            "unknown",
+            "detected",
+            "manual",
+            "estimated"
+          ]
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\ud800-\\udfff]+(?![\\s\\S])"
+        },
+        "reason": {
+          "enum": [
+            "not_available",
+            "permission_denied",
+            "tool_missing",
+            "not_applicable",
+            "parse_error",
+            "timeout",
+            "not_provided",
+            "implausible_value",
+            "internal_error",
+            "unsupported"
+          ]
+        },
+        "via": {
+          "enum": [
+            "proc:cpuinfo",
+            "proc:meminfo",
+            "sysfs:topology",
+            "sysfs:mmc_life_b",
+            "sysfs:mmc_life_a",
+            "sysfs:mmc_pre_eol",
+            "sysfs:block",
+            "sysfs:power_supply",
+            "sysfs:network",
+            "sysfs:graphics",
+            "sysfs:dmi",
+            "sysfs:efi",
+            "uname",
+            "python",
+            "os_release",
+            "smartctl",
+            "lsblk",
+            "lspci"
+          ]
+        },
+        "basis": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\ud800-\\udfff]+(?![\\s\\S])"
+        }
+      },
+      "required": [
+        "value",
+        "source"
+      ],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "properties": {
+            "source": {
+              "const": "unknown"
+            },
+            "value": {
+              "const": null
+            }
+          },
+          "required": [
+            "reason"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "via"
+                ]
+              },
+              {
+                "required": [
+                  "basis"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "properties": {
+            "source": {
+              "const": "detected"
+            },
+            "value": {
+              "not": {
+                "const": null
+              }
+            }
+          },
+          "required": [
+            "via"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "reason"
+                ]
+              },
+              {
+                "required": [
+                  "basis"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "properties": {
+            "source": {
+              "const": "manual"
+            },
+            "value": {
+              "not": {
+                "const": null
+              }
+            }
+          },
+          "required": [],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "reason"
+                ]
+              },
+              {
+                "required": [
+                  "via"
+                ]
+              },
+              {
+                "required": [
+                  "basis"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "properties": {
+            "source": {
+              "const": "estimated"
+            },
+            "value": {
+              "not": {
+                "const": null
+              }
+            }
+          },
+          "required": [
+            "basis"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "reason"
+                ]
+              },
+              {
+                "required": [
+                  "via"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "basis": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "heuristic"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "reference_id",
+            "url"
+          ],
+          "properties": {
+            "type": {
+              "enum": [
+                "documented",
+                "tool_semantics"
+              ]
+            },
+            "reference_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256,
+              "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\ud800-\\udfff]+(?![\\s\\S])"
+            },
+            "url": {
+              "type": "string",
+              "maxLength": 256,
+              "pattern": "^https://"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "evidence": {
+      "type": "object",
+      "required": [
+        "path",
+        "fact"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\ud800-\\udfff]+(?![\\s\\S])"
+        },
+        "fact": {
+          "$ref": "#/$defs/fact"
+        }
+      },
+      "additionalProperties": false
+    },
+    "params": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "device": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256,
+              "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\ud800-\\udfff]+(?![\\s\\S])"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "indicator": {
+          "enum": [
+            "life_a",
+            "life_b",
+            "pre_eol"
+          ]
+        },
+        "low": {
+          "type": "integer"
+        },
+        "high": {
+          "type": "integer"
+        },
+        "count": {
+          "type": "integer"
+        },
+        "percent": {
+          "type": "number"
+        },
+        "ram": {
+          "enum": [
+            "unknown",
+            "inconsistent",
+            "uncertain",
+            "low",
+            "below",
+            "enough"
+          ]
+        },
+        "disk": {
+          "enum": [
+            "unknown",
+            "below",
+            "enough"
+          ]
+        },
+        "enumeration": {
+          "enum": [
+            "complete",
+            "partial",
+            "unknown"
+          ]
+        },
+        "minimum": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\ud800-\\udfff]+(?![\\s\\S])"
+        },
+        "recommended": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\ud800-\\udfff]+(?![\\s\\S])"
+        },
+        "disk_requirement": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\ud800-\\udfff]+(?![\\s\\S])"
+        },
+        "installer": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\ud800-\\udfff]+(?![\\s\\S])"
+        },
+        "local_mb_bytes": {
+          "const": 1048576
+        },
+        "local_gb_bytes": {
+          "const": 1073741824
+        }
+      },
+      "additionalProperties": false
+    },
+    "finding": {
+      "type": "object",
+      "required": [
+        "id",
+        "evidence",
+        "basis",
+        "message_key",
+        "params",
+        "category",
+        "severity",
+        "status"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\ud800-\\udfff]+(?![\\s\\S])"
+        },
+        "evidence": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/evidence"
+          },
+          "maxItems": 4096
+        },
+        "basis": {
+          "$ref": "#/$defs/basis"
+        },
+        "message_key": {
+          "enum": [
+            "arch_exclusion",
+            "process32",
+            "uefi32",
+            "secure_boot",
+            "rotational",
+            "normal",
+            "warning",
+            "urgent",
+            "wear",
+            "exceeded",
+            "uninterpreted",
+            "smart_failed",
+            "pending_sectors",
+            "reallocated_sectors",
+            "battery_missing",
+            "retention",
+            "unbound",
+            "collect"
+          ]
+        },
+        "params": {
+          "$ref": "#/$defs/params"
+        },
+        "category": {
+          "enum": [
+            "cpu",
+            "memory",
+            "firmware",
+            "battery",
+            "network",
+            "graphics",
+            "storage",
+            "general",
+            "catalog"
+          ]
+        },
+        "severity": {
+          "enum": [
+            "info",
+            "warning",
+            "critical"
+          ]
+        },
+        "status": {
+          "enum": [
+            "triggered",
+            "not_evaluable",
+            "not_applicable"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "profile": {
+      "type": "object",
+      "required": [
+        "id",
+        "evidence",
+        "basis",
+        "message_key",
+        "params",
+        "verdict",
+        "clock_status",
+        "missing_facts",
+        "finding_ids",
+        "checks",
+        "mode"
+      ],
+      "properties": {
+        "id": {
+          "enum": [
+            "light_desktop",
+            "light_server"
+          ]
+        },
+        "evidence": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/evidence"
+          },
+          "maxItems": 4096
+        },
+        "basis": {
+          "$ref": "#/$defs/basis"
+        },
+        "message_key": {
+          "enum": [
+            "candidate",
+            "limited",
+            "disk_failure",
+            "architecture",
+            "inconclusive",
+            "debian12",
+            "antix26"
+          ]
+        },
+        "params": {
+          "$ref": "#/$defs/params"
+        },
+        "verdict": {
+          "enum": [
+            "candidate",
+            "limited",
+            "not_recommended",
+            "not_evaluable"
+          ]
+        },
+        "clock_status": {
+          "enum": [
+            "trusted_for_rules",
+            "stale",
+            "untrusted"
+          ]
+        },
+        "missing_facts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\ud800-\\udfff]+(?![\\s\\S])"
+          },
+          "maxItems": 4096
+        },
+        "finding_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\ud800-\\udfff]+(?![\\s\\S])"
+          },
+          "maxItems": 4096
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\ud800-\\udfff]+(?![\\s\\S])"
+          },
+          "maxItems": 4096
+        },
+        "mode": {
+          "enum": [
+            "desktop",
+            "no_desktop"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "verdict": {
+                "const": "candidate"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "missing_facts": {
+                "maxItems": 0
+              },
+              "clock_status": {
+                "const": "trusted_for_rules"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "distribution": {
+      "type": "object",
+      "required": [
+        "id",
+        "evidence",
+        "basis",
+        "message_key",
+        "params",
+        "verdict",
+        "clock_status",
+        "missing_facts",
+        "finding_ids",
+        "checks",
+        "name",
+        "image",
+        "verified_at",
+        "support_end",
+        "active"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\ud800-\\udfff]+(?![\\s\\S])"
+        },
+        "evidence": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/evidence"
+          },
+          "maxItems": 4096
+        },
+        "basis": {
+          "$ref": "#/$defs/basis"
+        },
+        "message_key": {
+          "enum": [
+            "candidate",
+            "limited",
+            "disk_failure",
+            "architecture",
+            "inconclusive",
+            "debian12",
+            "antix26"
+          ]
+        },
+        "params": {
+          "$ref": "#/$defs/params"
+        },
+        "verdict": {
+          "enum": [
+            "candidate",
+            "limited",
+            "not_recommended",
+            "not_evaluable"
+          ]
+        },
+        "clock_status": {
+          "enum": [
+            "trusted_for_rules",
+            "stale",
+            "untrusted"
+          ]
+        },
+        "missing_facts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\ud800-\\udfff]+(?![\\s\\S])"
+          },
+          "maxItems": 4096
+        },
+        "finding_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\ud800-\\udfff]+(?![\\s\\S])"
+          },
+          "maxItems": 4096
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\ud800-\\udfff]+(?![\\s\\S])"
+          },
+          "maxItems": 4096
+        },
+        "mode": {
+          "enum": [
+            "desktop",
+            "no_desktop"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\ud800-\\udfff]+(?![\\s\\S])"
+        },
+        "image": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\ud800-\\udfff]+(?![\\s\\S])"
+        },
+        "verified_at": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}(?![\\s\\S])"
+        },
+        "support_end": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}(?![\\s\\S])"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "active": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "active": {
+                "const": false
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "verdict": {
+                "const": "not_evaluable"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "verdict": {
+                "const": "candidate"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "missing_facts": {
+                "maxItems": 0
+              },
+              "clock_status": {
+                "const": "trusted_for_rules"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "active": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "mode"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "type": "object",
+  "required": [
+    "schema_version",
+    "generated_at",
+    "tool",
+    "input",
+    "rules",
+    "findings",
+    "profiles",
+    "distributions"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "0.1"
+    },
+    "generated_at": {
+      "type": "string",
+      "pattern": "^(?:[0-9]{4}-(?:(?:01|03|05|07|08|10|12)-(?:0[1-9]|[12][0-9]|3[01])|(?:04|06|09|11)-(?:0[1-9]|[12][0-9]|30)|02-(?:0[1-9]|1[0-9]|2[0-8]))|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:[02468][048]|[13579][26])00)-02-29)T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z(?![\\s\\S])"
+    },
+    "tool": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "const": "nmlb"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\ud800-\\udfff]+(?![\\s\\S])"
+        },
+        "python_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\ud800-\\udfff]+(?![\\s\\S])"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "python_version"
+      ],
+      "additionalProperties": false
+    },
+    "input": {
+      "type": "object",
+      "required": [
+        "schema_version",
+        "sha256"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "0.1"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}(?![\\s\\S])"
+        }
+      },
+      "additionalProperties": false
+    },
+    "rules": {
+      "type": "object",
+      "required": [
+        "version",
+        "updated_at",
+        "clock_status"
+      ],
+      "properties": {
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\ud800-\\udfff]+(?![\\s\\S])"
+        },
+        "updated_at": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}(?![\\s\\S])"
+        },
+        "clock_status": {
+          "enum": [
+            "trusted_for_rules",
+            "stale",
+            "untrusted"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/finding"
+      },
+      "maxItems": 4096
+    },
+    "profiles": {
+      "minItems": 2,
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/profile"
+      },
+      "maxItems": 2
+    },
+    "distributions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/distribution"
+      },
+      "maxItems": 4
+    }
+  },
+  "additionalProperties": false
+}

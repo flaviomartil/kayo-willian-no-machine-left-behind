@@ -1,0 +1,52 @@
+# Assess a saved machine report
+
+[Português do Brasil](../pt-BR/assess.md) · [Collect a report](scan.md)
+
+Use Python 3.11 or later. From the checkout, run one of the following commands. With an installed package, replace `python -B -m nmlb` with `nmlb`.
+
+```sh
+python -B -m nmlb assess machine.json
+python -B -m nmlb --lang pt-BR assess machine.json --format text -o assessment.txt
+python -B -m nmlb assess machine.json --format json -o assessment.json
+python -B -m nmlb assess - < machine.json
+```
+
+The command evaluates the supplied machine, even on a different computer. It does not scan, run SMART queries or contact a service. Text goes to stdout by default. Use `-` for stdin or stdout. Language selection follows [scan](scan.md). JSON uses stable English identifiers, message keys and parameters. The text renderer translates those keys.
+
+## How to read a decision
+
+Read critical findings first. Then check the target disk, evidence, installation thresholds and pending items. Both profiles screen the Debian 13 amd64 installer. A candidate still needs checks for free space, swap, boot media, hardware support, network service and actual workload. The tool cannot guarantee performance, reliability, physical safety or compatibility.
+
+| Profile | Mode | Minimum RAM | Recommended RAM | Raw capacity of one disk |
+| --- | --- | ---: | ---: | ---: |
+| `light_desktop` | Desktop | 1 GB | 2 GB | 10 GB |
+| `light_server` | No desktop | 512 MB | 1 GB | 4 GB |
+
+The [Debian installer requirements](https://www.debian.org/releases/trixie/amd64/ch03s04.en.html) assume swap and non-Live installation media. The no-desktop mode assumes the text installer. NMLB compares bytes without rounding and uses a local convention of 2^20 bytes per MB and 2^30 per GB. These conversions are local choices. There is no extra performance margin.
+
+1. `not_recommended` applies to this image on an incompatible CPU or to the selected drive with an explicit SMART failure. Back up important data and evaluate any other disk separately. This finding takes priority over missing measurements.
+2. `not_evaluable` means a blocking fact or current reference is missing. A 32-bit UEFI needs specific bootloader verification. Unknown firmware leaves a boot check. A 32-bit Python process alone does not exclude a 64-bit CPU.
+3. `limited` means a known shortfall in disk capacity or RAM, including RAM between minimum and recommended.
+4. `candidate` means initial capacity meets the documented comparison. A Wi-Fi-only server remains eligible. Verify driver binding, connectivity and load separately.
+
+Usable RAM takes precedence. Below minimum, a missing or sufficient installed amount leaves the comparison inconclusive. If both are below minimum, capacity is limited. Installed RAM alone allows a nominal comparison. Usable RAM above installed RAM requires rechecking both.
+
+The target is the largest eligible non-removable physical device of known size, with ascending local ID as the tie-breaker. Sizes are never summed. For scans, the comparison requires evidence of a native ATA, NVMe, MMC or SD interface. Suspected virtual disks and uncertain origins cannot establish capacity. An incomplete inventory or unknown size or removability blocks a negative conclusion when it could change the result. A confirmed adequate disk can still qualify. Local IDs refer only to this input.
+
+## Health and uncertainty
+
+- eMMC lifetime A and B are independent. Codes 0x01 through 0x0A indicate estimated consumption from (code − 1) × 10% to code × 10%. Code 0x0B exceeds maximum estimated life. Pre-EOL 0x01 means normal, 0x02 warning and 0x03 urgent. Other values, including zero, have no interpretation. Warnings call for backup. No code predicts failure time.
+- A reported SMART failure with smartctl provenance is critical. ATA reallocated or pending sector counts require vendor context. A missing health reading cannot confirm a healthy disk. Active SMART remains disabled pending physical validation.
+- Battery retention requires matching units and valid full and design capacities. Missing design capacity leaves the percentage unknown. Retention cannot establish electrical safety. A driver missing on the observed kernel may be available on another.
+
+## Catalog and traceability
+
+The bundled [catalog](../../nmlb/rules/distributions.json) and [references](../../nmlb/rules/references.json) use the 2026-12-11 verification date recorded in technical specification draft 3. Only Debian 13 amd64 is active. Debian 12 i386 has limited LTS coverage through 2028-06-30. Debian 12 and antiX 26.1 remain research links.
+
+The evaluator uses its own UTC date. Exactly 180 days after verification is still within the window. An older reference or a reached support end is stale. A clock earlier than the rule update or entry verification date is untrusted. Check UTC independently and review official sources. A far-future clock can look like an old catalog. There are no automatic updates.
+
+The [AssessmentReport 0.1 schema](../../schemas/assessment-0.1.schema.json) records the SHA-256 of the exact input bytes. This correlates reports without authenticating them. Each evidence path uses the input's local item ID inside brackets. `missing_facts` lists blockers and `checks` lists operational checks. Review reports before sharing.
+
+## Files and exit codes
+
+Use a regular UTF-8 MachineReport 0.1 file up to 2 MiB. Invalid or unsupported input returns 3. A valid but inconclusive assessment returns 0. Usage errors return 2, unsafe output 5 and interruption 130. The [safe output rules](scan.md#saving-safely) apply. With `--force`, only a previous assessment of the same format can be replaced. The text format has a header and a checksum to detect edits. Keep the input and output separate. Redirection by the shell is outside these safeguards.

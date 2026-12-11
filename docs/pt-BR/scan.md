@@ -1,4 +1,4 @@
-# First Scan · Etapa 2
+# First Scan · Etapa 3
 
 [English](../en/scan.md)
 
@@ -14,7 +14,7 @@ python -B -m nmlb scan --label "PC de laboratório"
 
 Para instalar opcionalmente, execute `python -m venv .venv` e `.venv/bin/python -m pip install .`. Depois use `.venv/bin/nmlb --help`. A instalação pode precisar de acesso às dependências de compilação.
 
-As opções globais vêm antes de `scan`. A escolha de idioma segue a ordem `--lang en|pt-BR`, `NMLB_LANG` e localidade das mensagens, com inglês por padrão. Toda saída usa texto simples ou JSON, inclusive com `NO_COLOR` ou `--no-color`. Indícios de Android e Termux bloqueiam a coleta. Um ambiente proot pode ocultá-los. Nesse caso, anote os dados manualmente. Esta etapa não inclui questionário nem comando de avaliação.
+As opções globais vêm antes de `scan`. A escolha de idioma segue a ordem `--lang en|pt-BR`, `NMLB_LANG` e localidade das mensagens, com inglês por padrão. Toda saída usa texto simples ou JSON, inclusive com `NO_COLOR` ou `--no-color`. Indícios de Android e Termux bloqueiam a coleta. Um ambiente proot pode ocultá-los. Nesse caso, anote os dados manualmente. Use [assess](assess.md) para interpretar o relatório. O questionário permanece indisponível.
 
 ## Como ler o resultado
 
@@ -27,8 +27,8 @@ O [esquema MachineReport 0.1](../../schemas/machine-0.1.schema.json) define fato
 - Fabricante, modelo e textos opcionais da BIOS vêm de atributos DMI selecionados. A identificação e a versão do sistema vêm de `os-release`, lido como dados. A versão e a arquitetura do kernel e a largura do processo Python descrevem o ambiente em execução.
 - O armazenamento informa capacidade bruta em bytes a partir de setores de 512 bytes, tipo de mídia, barramento, removibilidade e modelo quando disponíveis. A coleta exclui partições, unidades ópticas, dispositivos virtuais como zram e regiões especiais MMC. O tipo do cartão distingue MMC de SD. Em MMC, o byte de pré-EOL e os dois bytes de vida útil permanecem separados e sem interpretação. A capacidade não mede o espaço livre.
 - A observação do diretório EFI confirma inicialização UEFI neste ambiente. Sem essa evidência, o modo de inicialização fica desconhecido. A largura do firmware pode diferir da largura da CPU. O estado do Secure Boot permanece desconhecido porque esta versão ainda não tem um leitor validado de variáveis EFI.
-- O tipo da fonte de alimentação identifica as baterias. A retenção estimada é 100 × capacidade plena / capacidade de projeto. O cálculo exige unidades iguais (µWh ou µAh), capacidade de projeto positiva e capacidade plena entre zero e 150% da capacidade de projeto. O limite superior serve para verificar a plausibilidade. Sem capacidade de projeto, o percentual fica desconhecido. Esses dados não comprovam segurança física.
-- A coleta cruza funções PCI de rede e vídeo com dispositivos físicos de rede e DRM. Vínculo de driver, estado do link e velocidade são observações distintas. O estado `unknown` do kernel vira `kernel_unknown`. Não há teste de conectividade. O relatório omite nomes de interfaces, endereços MAC e saídas brutas de comandos.
+- O tipo da fonte de alimentação identifica registros de bateria. Sem o atributo `present` legível, pode haver medições com presença física desconhecida. A retenção estimada é 100 × capacidade plena / capacidade de projeto. O cálculo exige unidades iguais (µWh ou µAh), capacidade de projeto positiva e capacidade plena entre zero e 150% da capacidade de projeto. O limite superior serve para verificar a plausibilidade. Sem capacidade de projeto, o percentual fica desconhecido. Esses dados não comprovam segurança física.
+- A coleta cruza funções PCI de rede e vídeo com dispositivos físicos de rede e DRM. Vínculo de driver, estado do link e velocidade são observações distintas. O estado `unknown` do kernel vira `kernel_unknown`. O nome da interface sozinho não identifica Ethernet. Não há teste de conectividade. O relatório omite nomes de interfaces, endereços MAC e saídas brutas de comandos.
 
 ### Escopo e validação
 

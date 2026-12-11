@@ -28,3 +28,26 @@ Verificações locais em Linux antes da publicação. O wheel foi instalado sem 
 | 3.13.18 | 162 passed / passaram | OK |
 | 3.14.10 | 162 passed / passaram | OK |
 | 3.15.2 | 162 passed / passaram | OK |
+
+## Stage 3 · Etapa 3
+
+| CPython | pytest | Wheel · scan + assess (text / JSON) |
+| --- | --- | --- |
+| 3.11.18 | 306 passed / passaram | OK |
+| 3.12.14 | 306 passed / passaram | OK |
+| 3.13.18 | 306 passed / passaram | OK |
+| 3.14.10 | 306 passed / passaram | OK |
+| 3.15.2 | 306 passed / passaram | OK |
+
+Local checks before publication included Ruff, isolated wheel installations and the Python 3.10.22 launcher (exit 4). The following assessments are simulations from synthetic Linux trees using a fixed evaluation date of 2026-12-11. They do not establish performance or hardware compatibility. No SMART device query ran.
+
+As verificações locais antes da publicação incluíram Ruff, instalações isoladas do wheel e o launcher Python 3.10.22 (saída 4). As avaliações abaixo são simulações com árvores Linux sintéticas e data de avaliação fixa em 11/12/2026. Elas não comprovam desempenho nem compatibilidade de hardware. Nenhuma consulta SMART foi executada em dispositivo.
+
+| Simulation / Simulação | light_desktop | light_server |
+| --- | --- | --- |
+| Fedora · Core i7-3770 · SATA | candidate | candidate |
+| Positivo Motion · Atom x5-Z8350 · eMMC · Wi-Fi | limited | candidate |
+
+In the Motion simulation, usable RAM falls between the desktop minimum and recommendation. eMMC A and B indicate 0–10% and 50–60% estimated consumption respectively. Pre-EOL is normal. Battery retention remains unknown because design capacity is missing.
+
+Na simulação do Motion, a RAM utilizável está entre o mínimo e o recomendado para desktop. A e B do eMMC indicam consumo estimado de 0–10% e 50–60%, respectivamente. O pre-EOL é normal. A retenção da bateria permanece desconhecida por falta da capacidade de projeto.

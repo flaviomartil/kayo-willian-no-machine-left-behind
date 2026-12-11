@@ -45,9 +45,12 @@ def _equal(a, b):
     return isinstance(a, bool) == isinstance(b, bool) and a == b
 
 
-def _matches(x, rule):
+def _matches(x, rule, schema=SCHEMA):
+    def match(value, child):
+        return _matches(value, child, schema)
+
     if "$ref" in rule:
-        return _matches(x, SCHEMA["$defs"][rule["$ref"].split("/")[-1]])
+        return match(x, schema["$defs"][rule["$ref"].split("/")[-1]])
     kind = rule.get("type")
     if kind == "integer":
         if type(x) is not int and not (type(x) is float and x.is_integer()):
@@ -74,20 +77,20 @@ def _matches(x, rule):
             return False
         if rule.get("additionalProperties") is False and x.keys() - props.keys():
             return False
-        if any(not _matches(x[k], props[k]) for k in x.keys() & props.keys()):
+        if any(not match(x[k], props[k]) for k in x.keys() & props.keys()):
             return False
     elif isinstance(x, list):
-        if not rule.get("minItems", 0) <= len(x) <= rule.get("maxItems", 256):
+        if not rule.get("minItems", 0) <= len(x) <= rule.get("maxItems", len(x)):
             return False
-        if "items" in rule and not all(_matches(v, rule["items"]) for v in x):
+        if "items" in rule and not all(match(v, rule["items"]) for v in x):
             return False
         if rule.get("uniqueItems") and len(
             {json.dumps(v, sort_keys=True) for v in x}
         ) != len(x):
             return False
         if "contains" in rule:
-            count = sum(_matches(v, rule["contains"]) for v in x)
-            if not 1 <= count <= rule.get("maxContains", 256):
+            count = sum(match(v, rule["contains"]) for v in x)
+            if not 1 <= count <= rule.get("maxContains", len(x)):
                 return False
     elif isinstance(x, str):
         if not rule.get("minLength", 0) <= len(x) <= rule.get("maxLength", 256):
@@ -97,15 +100,15 @@ def _matches(x, rule):
     elif type(x) in (int, float):
         if not rule.get("minimum", x) <= x <= rule.get("maximum", x):
             return False
-    if "not" in rule and _matches(x, rule["not"]):
+    if "not" in rule and match(x, rule["not"]):
         return False
-    if "if" in rule and _matches(x, rule["if"]) and not _matches(x, rule["then"]):
+    if "if" in rule and match(x, rule["if"]) and not match(x, rule["then"]):
         return False
-    if "anyOf" in rule and not any(_matches(x, r) for r in rule["anyOf"]):
+    if "anyOf" in rule and not any(match(x, r) for r in rule["anyOf"]):
         return False
-    if "oneOf" in rule and sum(_matches(x, r) for r in rule["oneOf"]) != 1:
+    if "oneOf" in rule and sum(match(x, r) for r in rule["oneOf"]) != 1:
         return False
-    return all(_matches(x, r) for r in rule.get("allOf", ()))
+    return all(match(x, r) for r in rule.get("allOf", ()))
 
 
 def _limits(value, depth=1):

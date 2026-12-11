@@ -3153,26 +3153,6 @@
               }
             }
           },
-          "battery": {
-            "if": {
-              "properties": {
-                "batteries": {
-                  "minItems": 1
-                }
-              }
-            },
-            "then": {
-              "properties": {
-                "present": {
-                  "properties": {
-                    "value": {
-                      "const": true
-                    }
-                  }
-                }
-              }
-            }
-          },
           "network": {
             "properties": {
               "wifi_present": {
