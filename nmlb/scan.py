@@ -38,9 +38,7 @@ class Context:
     def android_environment(root, env):
         if sys.platform == "android" or hasattr(sys, "getandroidapilevel"):
             return True
-        android = any(
-            env.get(k) for k in ("ANDROID_ROOT", "ANDROID_DATA")
-        )
+        android = any(env.get(k) for k in ("ANDROID_ROOT", "ANDROID_DATA"))
         android |= any(
             (root / path).exists()
             for path in ("system/build.prop", "system/bin/app_process")

@@ -91,9 +91,7 @@ def test_complete(lang, monkeypatch, capsys, home):
 def test_all_unknown(skip, monkeypatch, capsys):
     answers(monkeypatch, [skip] * 14 + ["a"])
     assert (
-        cli.main(
-            ["--lang", "en", "manual", "--label", "Lab", "-o", "-"], context=LINUX
-        )
+        cli.main(["--lang", "en", "manual", "--label", "Lab", "-o", "-"], context=LINUX)
         == 0
     )
     out, err = capsys.readouterr()
@@ -237,9 +235,10 @@ def test_same_second(home, report, monkeypatch):
     monkeypatch.setattr(cli, "scan", lambda *a: report)
     for name in ("One", "Two"):
         assert cli.main(["scan", "--force", "--label", name]) == 0
-    assert {
-        loads(p.read_bytes())["label"] for p in reports.library().iterdir()
-    } == {"One", "Two"}
+    assert {loads(p.read_bytes())["label"] for p in reports.library().iterdir()} == {
+        "One",
+        "Two",
+    }
 
 
 def test_no_unsafe_directory(home, report, monkeypatch):
