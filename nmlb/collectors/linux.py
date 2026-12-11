@@ -1,45 +1,10 @@
 """Read only fixed procfs and CPU topology attributes."""
 
-import os
 import re
-import stat
-import time
-from collections.abc import Callable
-from contextlib import ExitStack
-from dataclasses import dataclass
-from pathlib import Path
 
 from ..model import detected, empty_section, unknown
 from ..render import clean
-
-
-@dataclass
-class Reader:
-    root: Path
-    deadline: float
-    clock: Callable = time.monotonic
-
-    def read(self, path, limit=65536):
-        if self.clock() >= self.deadline:
-            raise TimeoutError
-        parts = Path(path).parts
-        flags = os.O_RDONLY | os.O_NOFOLLOW
-        with ExitStack() as stack:
-            parent = os.open(self.root, flags | os.O_DIRECTORY)
-            stack.callback(os.close, parent)
-            for part in parts[:-1]:
-                parent = os.open(part, flags | os.O_DIRECTORY, dir_fd=parent)
-                stack.callback(os.close, parent)
-            fd = os.open(parts[-1], flags | os.O_NONBLOCK, dir_fd=parent)
-            stream = stack.enter_context(os.fdopen(fd, "rb"))
-            if not stat.S_ISREG(os.fstat(fd).st_mode):
-                raise PermissionError
-            data = stream.read(limit + 1)
-        if self.clock() >= self.deadline:
-            raise TimeoutError
-        if len(data) > limit:
-            raise ValueError
-        return data.decode("utf-8")
+from .reader import Reader as Reader
 
 
 def failure(error):

@@ -1,27 +1,27 @@
 import os
 import platform
+import struct
 import sys
 import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .collectors import linux
-from .model import FIELDS, empty_section
+from .collectors import adapters, battery, linux, storage, system
+from .model import FIELDS, collector_status, empty_section
 
 VERSION = "0.1.0"
-COLLECTORS = {"cpu": linux.cpu, "memory": linux.memory}
-SECTIONS = (
-    "machine",
-    "cpu",
-    "memory",
-    "storage",
-    "firmware",
-    "battery",
-    "network",
-    "graphics",
-    "os",
-)
+COLLECTORS = {
+    "machine": system.machine,
+    "cpu": linux.cpu,
+    "memory": linux.memory,
+    "storage": storage.storage,
+    "firmware": system.firmware,
+    "battery": battery.battery,
+    "network": adapters.network,
+    "graphics": adapters.graphics,
+    "os": system.operating_system,
+}
 
 
 @dataclass(frozen=True)
@@ -30,6 +30,9 @@ class Context:
     android: bool
     uid: int
     python: str
+    kernel_release: str | None = None
+    kernel_arch: str | None = None
+    python_process_bits: int | None = None
 
     @classmethod
     def local(cls, root, env):
@@ -41,35 +44,43 @@ class Context:
             (root / path).exists()
             for path in ("system/build.prop", "system/bin/app_process")
         )
+        kernel = os.uname() if hasattr(os, "uname") else None
         return cls(
             sys.platform,
             android,
             getattr(os, "geteuid", lambda: -1)(),
             platform.python_version(),
+            kernel.release if kernel else None,
+            kernel.machine if kernel else None,
+            struct.calcsize("P") * 8,
         )
 
 
 def collect(name, reader):
+    reason = None
     try:
         facts = COLLECTORS[name](reader)
+        if isinstance(facts, tuple):
+            facts, reason = facts
     except Exception as error:
-        facts = empty_section(name, linux.failure(error))
-    reasons = [f["reason"] for f in facts.values() if f["source"] == "unknown"]
-    status = {"id": name, "status": "ok"}
-    if reasons:
-        status["status"] = "failed" if len(reasons) == len(facts) else "partial"
-        status["reason"] = next(
-            (r for r in reasons if r != "not_available"), reasons[0]
-        )
-    return facts, status
+        reason = linux.failure(error)
+        facts = empty_section(name, reason)
+    return facts, collector_status(name, facts, reason)
 
 
 def scan(
-    context, root=Path("/"), now=None, clock=time.monotonic, reader_type=linux.Reader
+    context,
+    root=Path("/"),
+    now=None,
+    clock=time.monotonic,
+    reader_type=linux.Reader,
+    executor=None,
 ):
     if context.system != "linux" or context.android:
         raise NotImplementedError
     reader = reader_type(root, clock() + 25, clock)
+    reader.context = context
+    reader.executor = executor
     timestamp = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
     statuses = []
     report = {
@@ -86,11 +97,7 @@ def scan(
             "collectors": statuses,
         },
     }
-    for name in SECTIONS:
-        if name in COLLECTORS:
-            report[name], status = collect(name, reader)
-        else:
-            report[name] = empty_section(name)
-            status = {"id": name, "status": "skipped", "reason": "unsupported"}
+    for name in COLLECTORS:
+        report[name], status = collect(name, reader)
         statuses.append(status)
     return report

@@ -1,5 +1,5 @@
 {
-  "help": "No Machine Left Behind\nUsage: nmlb [--lang en|pt-BR] [--no-color] [--help] [--version] [scan]\n  scan   Read local Linux CPU and memory information.",
+  "help": "No Machine Left Behind\nUsage: nmlb [--lang en|pt-BR] [--no-color] [--help] [--version] [scan]\n  scan   Inventory local Linux hardware.",
   "scan": "Usage: nmlb scan [-o PATH] [--force] [--label LABEL]\n  -o PATH        Write JSON to PATH or use - for stdout.\n  --force        Replace a valid machine report in a trusted directory.\n  --label LABEL  Add up to 80 characters. Avoid personal information.",
   "usage": "Invalid arguments. See nmlb --help or nmlb scan --help.",
   "platform": "Scan requires Linux outside Android/Termux. Record the target computer's details manually.",
@@ -7,8 +7,9 @@
   "internal": "Internal error.",
   "interrupt": "Interrupted.",
   "unknown": "unknown",
-  "summary": "Partial report for the local environment. CPU: {model} ({arch}). Usable RAM in bytes: {ram}. Review before sharing.",
-  "empty": "No hardware facts detected. Check access to /proc.",
+  "summary": "Partial report for the local environment. Machine: {machine}. CPU: {model} ({arch}). Usable RAM in bytes: {ram}. Review before sharing.",
+  "empty": "No hardware facts detected. Check access to /proc and /sys.",
   "saved": "Report saved.",
-  "default": "Report saved as {name}."
+  "default": "Report saved as {name}.",
+  "smart": "Active SMART queries are disabled pending physical validation."
 }

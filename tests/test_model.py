@@ -98,6 +98,9 @@ def test_network(report):
         enumeration="partial",
         wifi_present=detected(True, "sysfs:network"),
     )
+    next(c for c in report["collection"]["collectors"] if c["id"] == "network")[
+        "status"
+    ] = "partial"
     validator.validate(report)
     validate(report)
     report["network"]["wifi_present"]["value"] = False
@@ -133,7 +136,14 @@ def test_retention_requires_evidence(report):
         retention_percent=dict(value=50, source="estimated", basis="full/design*100"),
         cycle_count=unknown(),
     )
-    report["battery"].update(enumeration="partial", batteries=[item])
+    report["battery"].update(
+        enumeration="partial",
+        batteries=[item],
+        present=detected(True, "sysfs:power_supply"),
+    )
+    next(c for c in report["collection"]["collectors"] if c["id"] == "battery")[
+        "status"
+    ] = "partial"
     validator.validate(report)
     validate(report)
     item["design_capacity"] = unknown()

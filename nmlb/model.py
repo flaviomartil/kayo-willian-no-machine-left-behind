@@ -77,12 +77,18 @@ def _matches(x, rule):
         if any(not _matches(x[k], props[k]) for k in x.keys() & props.keys()):
             return False
     elif isinstance(x, list):
-        if len(x) > rule.get("maxItems", 256):
+        if not rule.get("minItems", 0) <= len(x) <= rule.get("maxItems", 256):
             return False
         if "items" in rule and not all(_matches(v, rule["items"]) for v in x):
             return False
-        if "contains" in rule and not any(_matches(v, rule["contains"]) for v in x):
+        if rule.get("uniqueItems") and len(
+            {json.dumps(v, sort_keys=True) for v in x}
+        ) != len(x):
             return False
+        if "contains" in rule:
+            count = sum(_matches(v, rule["contains"]) for v in x)
+            if not 1 <= count <= rule.get("maxContains", 256):
+                return False
     elif isinstance(x, str):
         if not rule.get("minLength", 0) <= len(x) <= rule.get("maxLength", 256):
             return False
@@ -112,10 +118,79 @@ def _limits(value, depth=1):
             _limits(item, depth + 1)
 
 
+def walk_facts(value):
+    if isinstance(value, dict):
+        if "source" in value:
+            yield value
+        else:
+            for child in value.values():
+                yield from walk_facts(child)
+    elif isinstance(value, list):
+        for child in value:
+            yield from walk_facts(child)
+
+
+def collector_status(name, section, reason=None):
+    facts = list(walk_facts(section))
+    missing = [
+        f["reason"]
+        for f in facts
+        if f["source"] == "unknown" and f["reason"] != "not_applicable"
+    ]
+    enumeration = section.get("enumeration")
+    evidence = any(f["source"] != "unknown" for f in facts) or enumeration in (
+        "partial",
+        "complete",
+    )
+    status = (
+        "failed"
+        if not evidence
+        else "partial"
+        if missing or enumeration in ("partial", "unknown")
+        else "ok"
+    )
+    record = dict(id=name, status=status)
+    if status != "ok":
+        record["reason"] = reason or next(
+            (r for r in missing if r != "not_available"), "not_available"
+        )
+    return record
+
+
+def _semantics(report):
+    for record in report["collection"]["collectors"]:
+        name = record["id"]
+        section = report[name]
+        status = record["status"]
+        if status == "skipped":
+            if section.get("enumeration", "unknown") != "unknown" or any(
+                f["source"] != "unknown" for f in walk_facts(section)
+            ):
+                raise ValueError("Skipped collector returned data")
+        elif status != collector_status(name, section)["status"]:
+            raise ValueError("Contradictory collector status")
+    ids = set()
+    for section, key in (
+        ("network", "adapters"),
+        ("graphics", "adapters"),
+        ("storage", "devices"),
+        ("battery", "batteries"),
+    ):
+        for item in report[section][key]:
+            if item["id"] in ids:
+                raise ValueError("Duplicate device identifier")
+            ids.add(item["id"])
+    physical = report["cpu"]["physical_cores"]["value"]
+    logical = report["cpu"]["logical_cores"]["value"]
+    if physical and logical and physical > logical:
+        raise ValueError("Inconsistent processor counts")
+
+
 def validate(report):
     _limits(report)
     if not _matches(report, SCHEMA):
         raise ValueError("Invalid MachineReport")
+    _semantics(report)
     for item in report["battery"]["batteries"]:
         percent = item["retention_percent"]["value"]
         if percent is not None:

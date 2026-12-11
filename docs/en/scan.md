@@ -1,4 +1,4 @@
-# First Scan · Stage 1
+# First Scan · Stage 2
 
 [Português do Brasil](../pt-BR/scan.md)
 
@@ -20,11 +20,23 @@ Global options precede `scan`. Language selection uses `--lang en|pt-BR`, then `
 
 The summary goes to stderr. Use `-o -` for JSON on stdout. With no path, the file is `nmlb-report-YYYYMMDDTHHMMSSZ.json` in the current directory, using the observed UTC clock. A label is optional, up to 80 characters. Keep personal information out of it and review the file before sharing. Hardware descriptions can be identifying. No report is uploaded.
 
-The [MachineReport 0.1 schema](../../schemas/machine-0.1.schema.json) defines typed facts. A detected value includes its source in `via`. An unknown value is null with a reason. The schema reserves manual declarations and estimates with a calculation basis. This scan emits only detected and unknown facts.
+The [MachineReport 0.1 schema](../../schemas/machine-0.1.schema.json) defines typed facts. A detected value includes its source in `via`. An unknown value is null with a reason. An estimate includes its calculation basis. Manual declarations remain reserved.
 
 - CPU model, family, logical processors and positive flag evidence come from `/proc/cpuinfo` (up to 4 MiB for repeated processor records). Missing flags leave capability unknown. Virtualization flags alone cannot establish availability. Physical core count requires a package/core pair in sysfs for every listed processor.
 - Usable RAM and swap come from `MemTotal` and `SwapTotal` in `/proc/meminfo`, in units of 1024 bytes. Zero swap is valid. Installed RAM remains unknown. Other reads are limited to 64 KiB each.
-- Other collectors are skipped. Empty lists with unknown enumeration give no evidence of absence. The report describes the current environment, which may be virtualized. It cannot establish hardware health, performance or compatibility.
+- Machine vendor, model and optional BIOS strings come from selected DMI attributes. OS ID and version come from `os-release`, read as data. The kernel release, kernel architecture and Python process width describe the running environment.
+- Storage reports raw capacity in bytes from 512-byte sectors, media, bus, removability and model when available. It excludes partitions, optical and virtual devices such as zram and special MMC regions. The card type distinguishes MMC from SD. For MMC the pre-EOL byte and both lifetime bytes remain separate and uninterpreted. Capacity gives no measure of free space.
+- An observed EFI directory establishes UEFI boot in this environment. Missing EFI evidence leaves boot mode unknown. The firmware width can differ from the CPU width. Secure Boot remains unknown because this build has no validated EFI variable parser.
+- Batteries are identified by power supply type. Estimated retention is 100 × full / design using only matching units (µWh or µAh), positive design capacity and full capacity between zero and 150% of design. The upper bound is a plausibility check. Missing design capacity leaves the percentage unknown. These data cannot establish physical safety.
+- PCI network and display functions are combined with physical network and DRM devices. Driver binding, link state and speed are separate observations. The kernel state `unknown` becomes `kernel_unknown`. No connectivity test runs. The report omits interface names, MAC addresses and raw command output.
+
+### Scope and validation
+
+`complete` covers the sources examined. A USB device without a driver can be missed. `partial` indicates incomplete coverage and `unknown` means enumeration was unavailable. An empty list alone cannot prove physical absence. A readable set of power supplies with no battery reports absence within that scope. The collector status also accounts for missing attributes. Local IDs are generated for this report only.
+
+The reader follows directory links within selected sysfs trees, with a depth limit and pinned descriptors. Attribute files and procfs inputs reject symlinks. If the primary OS file cannot be read directly, the reader tries `/usr/lib/os-release`. The internal validator checks IDs across records, collector consistency, core counts and retention arithmetic in addition to the structural schema. Use both layers when checking imported data.
+
+**Active SMART queries are disabled until physical validation under AC-29.** No command-line option enables them. Eligible disks scanned as an ordinary user report `permission_denied`. Running as root does not enable the query. An unavailable result gives no indication of drive health. The dormant ATA executor limits each process to 10 seconds and 1 MiB of combined output within the shared scan deadline. NVMe parsing has synthetic tests only.
 
 The collector checks a shared 25-second deadline around reads. A kernel read already in progress can delay that check. A partial report with evidence returns 0. Code 6 means no hardware facts were detected and the report was still produced. Other codes are 1 for internal failure, 2 for usage, 4 for unsupported platform or Python, 5 for output failure and 130 for interruption.
 

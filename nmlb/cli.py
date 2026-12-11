@@ -6,7 +6,7 @@ from importlib.resources import files
 from pathlib import Path
 
 from .io import publish
-from .model import dumps
+from .model import dumps, walk_facts
 from .render import clean
 from .scan import VERSION, Context, scan
 
@@ -97,14 +97,25 @@ def main(argv=None, *, root=Path("/"), context=None):
 
         warn(
             "summary",
+            machine=display("machine", "model"),
             model=display("cpu", "model_name"),
             arch=display("cpu", "architecture"),
             ram=display("memory", "usable_bytes"),
         )
+        warn("smart")
         if not any(
             f["source"] == "detected"
-            for key in ("cpu", "memory")
-            for f in report[key].values()
+            for key in (
+                "machine",
+                "cpu",
+                "memory",
+                "storage",
+                "firmware",
+                "battery",
+                "network",
+                "graphics",
+            )
+            for f in walk_facts(report[key])
         ):
             warn("empty")
             return 6

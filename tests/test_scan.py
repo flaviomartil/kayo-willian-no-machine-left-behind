@@ -23,7 +23,7 @@ def test_synthetic(report):
         "swap_total_bytes": detected(0, "proc:meminfo"),
     }
     assert report["storage"] == {"enumeration": "unknown", "devices": []}
-    assert report["collection"]["collectors"][0]["status"] == "skipped"
+    assert report["collection"]["collectors"][0]["status"] == "failed"
 
 
 def test_read_only_offline(context, tree, monkeypatch):
@@ -65,7 +65,7 @@ def test_failure(context, tree, error, reason):
 
 def test_deadline(context, tree):
     ticks = iter([0, 26, 27])
-    report = scan(context, tree, clock=lambda: next(ticks))
+    report = scan(context, tree, clock=lambda: next(ticks, 28))
     assert report["memory"]["usable_bytes"] == unknown("timeout")
     assert report["cpu"]["architecture"] == unknown("timeout")
 

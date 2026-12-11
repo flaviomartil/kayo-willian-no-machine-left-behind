@@ -1,4 +1,4 @@
-# First Scan · Etapa 1
+# First Scan · Etapa 2
 
 [English](../en/scan.md)
 
@@ -20,11 +20,23 @@ As opções globais vêm antes de `scan`. A escolha de idioma segue a ordem `--l
 
 O resumo vai para stderr. Use `-o -` para receber JSON em stdout. Sem caminho explícito, o arquivo é `nmlb-report-YYYYMMDDTHHMMSSZ.json` no diretório atual, conforme o relógio UTC observado. O rótulo opcional aceita até 80 caracteres. Evite dados pessoais e revise o arquivo antes de compartilhá-lo. Descrições de hardware podem identificar uma máquina. Nenhum relatório é enviado pela rede.
 
-O [esquema MachineReport 0.1](../../schemas/machine-0.1.schema.json) define fatos tipados. Um valor detectado inclui a fonte em `via`. Um valor desconhecido é nulo e traz o motivo. O esquema reserva declarações manuais e estimativas com base de cálculo. Esta coleta gera apenas fatos detectados e desconhecidos.
+O [esquema MachineReport 0.1](../../schemas/machine-0.1.schema.json) define fatos tipados. Um valor detectado inclui a fonte em `via`. Um valor desconhecido é nulo e traz o motivo. Uma estimativa inclui a base de cálculo. Declarações manuais permanecem reservadas.
 
 - Modelo, família, processadores lógicos e evidências positivas de recursos da CPU vêm de `/proc/cpuinfo` (até 4 MiB para os registros repetidos por processador). A ausência de uma flag deixa a capacidade desconhecida. Flags de virtualização sozinhas não comprovam disponibilidade operacional. A contagem física exige o par de identificadores de pacote e núcleo no sysfs para cada processador listado.
 - RAM utilizável e swap vêm de `MemTotal` e `SwapTotal` em `/proc/meminfo`, em unidades de 1024 bytes. Swap zero é válido. A RAM instalada permanece desconhecida. As demais leituras têm limite de 64 KiB por arquivo.
-- Os demais coletores ficam ignorados. Listas vazias com enumeração desconhecida não comprovam ausência. O relatório descreve o ambiente atual, que pode ser virtualizado. A coleta não comprova saúde, desempenho ou compatibilidade.
+- Fabricante, modelo e textos opcionais da BIOS vêm de atributos DMI selecionados. A identificação e a versão do sistema vêm de `os-release`, lido como dados. A versão e a arquitetura do kernel e a largura do processo Python descrevem o ambiente em execução.
+- O armazenamento informa capacidade bruta em bytes a partir de setores de 512 bytes, tipo de mídia, barramento, removibilidade e modelo quando disponíveis. A coleta exclui partições, unidades ópticas, dispositivos virtuais como zram e regiões especiais MMC. O tipo do cartão distingue MMC de SD. Em MMC, o byte de pré-EOL e os dois bytes de vida útil permanecem separados e sem interpretação. A capacidade não mede o espaço livre.
+- A observação do diretório EFI confirma inicialização UEFI neste ambiente. Sem essa evidência, o modo de inicialização fica desconhecido. A largura do firmware pode diferir da largura da CPU. O estado do Secure Boot permanece desconhecido porque esta versão ainda não tem um leitor validado de variáveis EFI.
+- O tipo da fonte de alimentação identifica as baterias. A retenção estimada é 100 × capacidade plena / capacidade de projeto. O cálculo exige unidades iguais (µWh ou µAh), capacidade de projeto positiva e capacidade plena entre zero e 150% da capacidade de projeto. O limite superior serve para verificar a plausibilidade. Sem capacidade de projeto, o percentual fica desconhecido. Esses dados não comprovam segurança física.
+- A coleta cruza funções PCI de rede e vídeo com dispositivos físicos de rede e DRM. Vínculo de driver, estado do link e velocidade são observações distintas. O estado `unknown` do kernel vira `kernel_unknown`. Não há teste de conectividade. O relatório omite nomes de interfaces, endereços MAC e saídas brutas de comandos.
+
+### Escopo e validação
+
+`complete` cobre as fontes examinadas. Um dispositivo USB sem driver pode passar despercebido. `partial` indica cobertura incompleta e `unknown` indica que a enumeração estava indisponível. Uma lista vazia por si só não comprova ausência física. Um conjunto legível de fontes de alimentação sem bateria indica ausência dentro desse escopo. O estado do coletor também leva em conta atributos ausentes. Os IDs locais valem apenas para o relatório gerado.
+
+O leitor segue links de diretórios em árvores selecionadas do sysfs, com limite de profundidade e descritores abertos durante a resolução. Arquivos de atributos e entradas do procfs recusam links simbólicos. Se o arquivo principal do sistema não puder ser lido diretamente, o leitor tenta `/usr/lib/os-release`. Além do esquema estrutural, o validador interno verifica IDs entre registros, coerência dos coletores, contagens de núcleos e cálculo da retenção. Use as duas camadas ao conferir dados importados.
+
+**As consultas SMART ativas estão desabilitadas até a validação física do AC-29.** Nenhuma opção da CLI as habilita. Discos elegíveis examinados por usuário comum registram `permission_denied`. Executar como root não habilita a consulta. A indisponibilidade do resultado não indica a saúde do disco. O executor ATA inativo limita cada processo a 10 segundos e 1 MiB de saída combinada dentro do prazo compartilhado da coleta. A interpretação NVMe tem apenas testes sintéticos.
 
 O coletor verifica o prazo compartilhado de 25 segundos antes e depois das leituras. Uma leitura em andamento no kernel pode atrasar a verificação. O relatório parcial com evidência retorna 0. O código 6 indica que nenhum fato de hardware foi detectado e o relatório foi produzido mesmo assim. Os demais códigos são 1 para falha interna, 2 para uso inválido, 4 para plataforma ou Python sem suporte, 5 para falha de saída e 130 para interrupção.
 

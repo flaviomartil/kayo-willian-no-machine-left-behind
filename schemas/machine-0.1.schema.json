@@ -707,7 +707,21 @@
               "id",
               "status"
             ],
-            "additionalProperties": false
+            "additionalProperties": false,
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "ok"
+                }
+              }
+            },
+            "then": {
+              "not": {
+                "required": [
+                  "reason"
+                ]
+              }
+            }
           },
           "maxItems": 256
         }
@@ -864,16 +878,172 @@
               "model",
               "health"
             ],
-            "additionalProperties": false
+            "additionalProperties": false,
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "health": {
+                      "properties": {
+                        "emmc_life_a_raw": {
+                          "not": {
+                            "properties": {
+                              "value": {
+                                "const": null
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "interface": {
+                      "properties": {
+                        "value": {
+                          "const": "mmc"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "health": {
+                      "properties": {
+                        "emmc_life_b_raw": {
+                          "not": {
+                            "properties": {
+                              "value": {
+                                "const": null
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "interface": {
+                      "properties": {
+                        "value": {
+                          "const": "mmc"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "health": {
+                      "properties": {
+                        "emmc_pre_eol_raw": {
+                          "not": {
+                            "properties": {
+                              "value": {
+                                "const": null
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "interface": {
+                      "properties": {
+                        "value": {
+                          "const": "mmc"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "interface": {
+                      "properties": {
+                        "value": {
+                          "enum": [
+                            "mmc",
+                            "sd"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "health": {
+                      "properties": {
+                        "smart_overall": {
+                          "properties": {
+                            "value": {
+                              "const": null
+                            }
+                          }
+                        },
+                        "reallocated_sectors": {
+                          "properties": {
+                            "value": {
+                              "const": null
+                            }
+                          }
+                        },
+                        "pending_sectors": {
+                          "properties": {
+                            "value": {
+                              "const": null
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            ]
           },
-          "maxItems": 256
+          "maxItems": 256,
+          "uniqueItems": true
         }
       },
       "required": [
         "enumeration",
         "devices"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "enumeration": {
+                "const": "unknown"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "devices": {
+                "maxItems": 0
+              }
+            }
+          }
+        }
+      ]
     },
     "firmware": {
       "type": "object",
@@ -985,6 +1155,32 @@
               }
             }
           }
+        },
+        {
+          "if": {
+            "properties": {
+              "secure_boot": {
+                "not": {
+                  "properties": {
+                    "value": {
+                      "const": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "boot_mode": {
+                "properties": {
+                  "value": {
+                    "const": "uefi"
+                  }
+                }
+              }
+            }
+          }
         }
       ]
     },
@@ -1082,9 +1278,57 @@
                   }
                 }
               }
-            }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "anyOf": [
+                    {
+                      "properties": {
+                        "full_capacity": {
+                          "not": {
+                            "properties": {
+                              "value": {
+                                "const": null
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "properties": {
+                        "design_capacity": {
+                          "not": {
+                            "properties": {
+                              "value": {
+                                "const": null
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "capacity_unit": {
+                      "not": {
+                        "properties": {
+                          "value": {
+                            "const": null
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            ]
           },
-          "maxItems": 256
+          "maxItems": 256,
+          "uniqueItems": true
         },
         "present": {
           "$ref": "#/$defs/boolean"
@@ -1113,7 +1357,48 @@
             "maxItems": 0
           }
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "present": {
+                "properties": {
+                  "value": {
+                    "const": true
+                  }
+                }
+              },
+              "enumeration": {
+                "const": "complete"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "batteries": {
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "enumeration": {
+                "const": "unknown"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "batteries": {
+                "maxItems": 0
+              }
+            }
+          }
+        }
+      ]
     },
     "network": {
       "type": "object",
@@ -1173,9 +1458,34 @@
               "vendor_id",
               "device_id"
             ],
-            "additionalProperties": false
+            "additionalProperties": false,
+            "if": {
+              "properties": {
+                "driver": {
+                  "not": {
+                    "properties": {
+                      "value": {
+                        "const": null
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "driver_bound": {
+                  "properties": {
+                    "value": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
           },
-          "maxItems": 256
+          "maxItems": 256,
+          "uniqueItems": true
         },
         "wifi_present": {
           "$ref": "#/$defs/boolean"
@@ -1315,6 +1625,22 @@
               }
             }
           }
+        },
+        {
+          "if": {
+            "properties": {
+              "enumeration": {
+                "const": "unknown"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "adapters": {
+                "maxItems": 0
+              }
+            }
+          }
         }
       ]
     },
@@ -1361,16 +1687,59 @@
               "vendor_id",
               "device_id"
             ],
-            "additionalProperties": false
+            "additionalProperties": false,
+            "if": {
+              "properties": {
+                "driver": {
+                  "not": {
+                    "properties": {
+                      "value": {
+                        "const": null
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "driver_bound": {
+                  "properties": {
+                    "value": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
           },
-          "maxItems": 256
+          "maxItems": 256,
+          "uniqueItems": true
         }
       },
       "required": [
         "enumeration",
         "adapters"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "enumeration": {
+                "const": "unknown"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "adapters": {
+                "maxItems": 0
+              }
+            }
+          }
+        }
+      ]
     },
     "os": {
       "type": "object",
@@ -2644,6 +3013,693 @@
                     "value": {
                       "const": false
                     }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "scan"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "collection": {
+            "properties": {
+              "collectors": {
+                "allOf": [
+                  {
+                    "contains": {
+                      "properties": {
+                        "id": {
+                          "const": "machine"
+                        }
+                      }
+                    },
+                    "maxContains": 1
+                  },
+                  {
+                    "contains": {
+                      "properties": {
+                        "id": {
+                          "const": "cpu"
+                        }
+                      }
+                    },
+                    "maxContains": 1
+                  },
+                  {
+                    "contains": {
+                      "properties": {
+                        "id": {
+                          "const": "memory"
+                        }
+                      }
+                    },
+                    "maxContains": 1
+                  },
+                  {
+                    "contains": {
+                      "properties": {
+                        "id": {
+                          "const": "storage"
+                        }
+                      }
+                    },
+                    "maxContains": 1
+                  },
+                  {
+                    "contains": {
+                      "properties": {
+                        "id": {
+                          "const": "firmware"
+                        }
+                      }
+                    },
+                    "maxContains": 1
+                  },
+                  {
+                    "contains": {
+                      "properties": {
+                        "id": {
+                          "const": "battery"
+                        }
+                      }
+                    },
+                    "maxContains": 1
+                  },
+                  {
+                    "contains": {
+                      "properties": {
+                        "id": {
+                          "const": "network"
+                        }
+                      }
+                    },
+                    "maxContains": 1
+                  },
+                  {
+                    "contains": {
+                      "properties": {
+                        "id": {
+                          "const": "graphics"
+                        }
+                      }
+                    },
+                    "maxContains": 1
+                  },
+                  {
+                    "contains": {
+                      "properties": {
+                        "id": {
+                          "const": "os"
+                        }
+                      }
+                    },
+                    "maxContains": 1
+                  }
+                ]
+              }
+            }
+          },
+          "firmware": {
+            "if": {
+              "properties": {
+                "boot_mode": {
+                  "properties": {
+                    "value": {
+                      "const": "uefi"
+                    }
+                  }
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "efi_present": {
+                  "properties": {
+                    "value": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "battery": {
+            "if": {
+              "properties": {
+                "batteries": {
+                  "minItems": 1
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "present": {
+                  "properties": {
+                    "value": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "network": {
+            "properties": {
+              "wifi_present": {
+                "not": {
+                  "properties": {
+                    "value": {
+                      "const": false
+                    }
+                  }
+                }
+              },
+              "ethernet_present": {
+                "not": {
+                  "properties": {
+                    "value": {
+                      "const": false
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "collection": {
+            "properties": {
+              "collectors": {
+                "contains": {
+                  "properties": {
+                    "id": {
+                      "const": "machine"
+                    },
+                    "status": {
+                      "enum": [
+                        "failed",
+                        "skipped"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "machine": {
+            "properties": {
+              "vendor": {
+                "properties": {
+                  "value": {
+                    "const": null
+                  }
+                }
+              },
+              "model": {
+                "properties": {
+                  "value": {
+                    "const": null
+                  }
+                }
+              },
+              "form_factor": {
+                "properties": {
+                  "value": {
+                    "const": null
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "collection": {
+            "properties": {
+              "collectors": {
+                "contains": {
+                  "properties": {
+                    "id": {
+                      "const": "cpu"
+                    },
+                    "status": {
+                      "enum": [
+                        "failed",
+                        "skipped"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "cpu": {
+            "properties": {
+              "model_name": {
+                "properties": {
+                  "value": {
+                    "const": null
+                  }
+                }
+              },
+              "architecture": {
+                "properties": {
+                  "value": {
+                    "const": null
+                  }
+                }
+              },
+              "cpu_64bit_capable": {
+                "properties": {
+                  "value": {
+                    "const": null
+                  }
+                }
+              },
+              "logical_cores": {
+                "properties": {
+                  "value": {
+                    "const": null
+                  }
+                }
+              },
+              "physical_cores": {
+                "properties": {
+                  "value": {
+                    "const": null
+                  }
+                }
+              },
+              "virtualization_flag": {
+                "properties": {
+                  "value": {
+                    "const": null
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "collection": {
+            "properties": {
+              "collectors": {
+                "contains": {
+                  "properties": {
+                    "id": {
+                      "const": "memory"
+                    },
+                    "status": {
+                      "enum": [
+                        "failed",
+                        "skipped"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "memory": {
+            "properties": {
+              "installed_bytes": {
+                "properties": {
+                  "value": {
+                    "const": null
+                  }
+                }
+              },
+              "usable_bytes": {
+                "properties": {
+                  "value": {
+                    "const": null
+                  }
+                }
+              },
+              "swap_total_bytes": {
+                "properties": {
+                  "value": {
+                    "const": null
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "collection": {
+            "properties": {
+              "collectors": {
+                "contains": {
+                  "properties": {
+                    "id": {
+                      "const": "storage"
+                    },
+                    "status": {
+                      "enum": [
+                        "failed",
+                        "skipped"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "storage": {
+            "properties": {
+              "enumeration": {
+                "const": "unknown"
+              },
+              "devices": {
+                "maxItems": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "collection": {
+            "properties": {
+              "collectors": {
+                "contains": {
+                  "properties": {
+                    "id": {
+                      "const": "firmware"
+                    },
+                    "status": {
+                      "enum": [
+                        "failed",
+                        "skipped"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "firmware": {
+            "properties": {
+              "efi_present": {
+                "properties": {
+                  "value": {
+                    "const": null
+                  }
+                }
+              },
+              "boot_mode": {
+                "properties": {
+                  "value": {
+                    "const": null
+                  }
+                }
+              },
+              "uefi_bitness": {
+                "properties": {
+                  "value": {
+                    "const": null
+                  }
+                }
+              },
+              "secure_boot": {
+                "properties": {
+                  "value": {
+                    "const": null
+                  }
+                }
+              },
+              "bios_vendor": {
+                "properties": {
+                  "value": {
+                    "const": null
+                  }
+                }
+              },
+              "bios_version": {
+                "properties": {
+                  "value": {
+                    "const": null
+                  }
+                }
+              },
+              "bios_date": {
+                "properties": {
+                  "value": {
+                    "const": null
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "collection": {
+            "properties": {
+              "collectors": {
+                "contains": {
+                  "properties": {
+                    "id": {
+                      "const": "battery"
+                    },
+                    "status": {
+                      "enum": [
+                        "failed",
+                        "skipped"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "battery": {
+            "properties": {
+              "enumeration": {
+                "const": "unknown"
+              },
+              "batteries": {
+                "maxItems": 0
+              },
+              "present": {
+                "properties": {
+                  "value": {
+                    "const": null
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "collection": {
+            "properties": {
+              "collectors": {
+                "contains": {
+                  "properties": {
+                    "id": {
+                      "const": "network"
+                    },
+                    "status": {
+                      "enum": [
+                        "failed",
+                        "skipped"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "network": {
+            "properties": {
+              "enumeration": {
+                "const": "unknown"
+              },
+              "adapters": {
+                "maxItems": 0
+              },
+              "wifi_present": {
+                "properties": {
+                  "value": {
+                    "const": null
+                  }
+                }
+              },
+              "ethernet_present": {
+                "properties": {
+                  "value": {
+                    "const": null
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "collection": {
+            "properties": {
+              "collectors": {
+                "contains": {
+                  "properties": {
+                    "id": {
+                      "const": "graphics"
+                    },
+                    "status": {
+                      "enum": [
+                        "failed",
+                        "skipped"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "graphics": {
+            "properties": {
+              "enumeration": {
+                "const": "unknown"
+              },
+              "adapters": {
+                "maxItems": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "collection": {
+            "properties": {
+              "collectors": {
+                "contains": {
+                  "properties": {
+                    "id": {
+                      "const": "os"
+                    },
+                    "status": {
+                      "enum": [
+                        "failed",
+                        "skipped"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "os": {
+            "properties": {
+              "id": {
+                "properties": {
+                  "value": {
+                    "const": null
+                  }
+                }
+              },
+              "version_id": {
+                "properties": {
+                  "value": {
+                    "const": null
+                  }
+                }
+              },
+              "kernel_release": {
+                "properties": {
+                  "value": {
+                    "const": null
+                  }
+                }
+              },
+              "kernel_arch": {
+                "properties": {
+                  "value": {
+                    "const": null
+                  }
+                }
+              },
+              "python_process_bits": {
+                "properties": {
+                  "value": {
+                    "const": null
                   }
                 }
               }

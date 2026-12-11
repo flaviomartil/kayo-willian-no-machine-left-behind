@@ -1,5 +1,5 @@
 {
-  "help": "No Machine Left Behind\nUso: nmlb [--lang en|pt-BR] [--no-color] [--help] [--version] [scan]\n  scan   Lê informações locais de CPU e memória no Linux.",
+  "help": "No Machine Left Behind\nUso: nmlb [--lang en|pt-BR] [--no-color] [--help] [--version] [scan]\n  scan   Inventaria o hardware local no Linux.",
   "scan": "Uso: nmlb scan [-o PATH] [--force] [--label LABEL]\n  -o PATH        Grava JSON em PATH ou usa - para a saída padrão.\n  --force        Substitui um relatório de máquina válido em diretório confiável.\n  --label LABEL  Adiciona até 80 caracteres. Evite dados pessoais.",
   "usage": "Argumentos inválidos. Consulte nmlb --help ou nmlb scan --help.",
   "platform": "A coleta exige Linux fora do Android/Termux. Anote manualmente os dados do computador desejado.",
@@ -7,8 +7,9 @@
   "internal": "Erro interno.",
   "interrupt": "Operação interrompida.",
   "unknown": "desconhecida",
-  "summary": "Relatório parcial do ambiente local. CPU: {model} ({arch}). RAM utilizável em bytes: {ram}. Revise antes de compartilhar.",
-  "empty": "Nenhum dado de hardware detectado. Verifique o acesso a /proc.",
+  "summary": "Relatório parcial do ambiente local. Máquina: {machine}. CPU: {model} ({arch}). RAM utilizável em bytes: {ram}. Revise antes de compartilhar.",
+  "empty": "Nenhum dado de hardware detectado. Verifique o acesso a /proc e /sys.",
   "saved": "Relatório salvo.",
-  "default": "Relatório salvo como {name}."
+  "default": "Relatório salvo como {name}.",
+  "smart": "Consultas SMART ativas estão desabilitadas até a validação física."
 }
