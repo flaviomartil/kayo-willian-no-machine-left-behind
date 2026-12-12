@@ -11,7 +11,7 @@ from jsonschema import Draft202012Validator
 
 from nmlb import cli, reports
 from nmlb.assessment import assess, load_rules
-from nmlb.manual import capacity
+from nmlb.manual import Cancelled, Form, capacity
 from nmlb.model import SCHEMA, dumps, loads, walk_facts
 from nmlb.scan import Context
 
@@ -62,7 +62,7 @@ def test_complete(lang, monkeypatch, capsys, home):
     monkeypatch.setattr(cli, "scan", forbid)
     answers(
         monkeypatch,
-        [*FULL, "999", "6", "4096", "4096 MiB", "2", "Updated", "a", "Alias"],
+        [*FULL, "999", "6", "4096", "1", "2", "Updated", "a", "Alias"],
     )
     assert cli.main(["--lang", lang, "manual", "-o", "-"], context=LINUX) == 0
     out, err = capsys.readouterr()
@@ -177,6 +177,30 @@ def test_units():
     assert capacity("2 GiB") == 2048 * 2**20
     assert capacity("2 GB") == 2 * 10**9
     assert capacity("29,1 GiB") == capacity("29.1GiB") == 31245887078
+
+
+def test_capacity_bare_number_prompts_unit(monkeypatch):
+    msg = cli.messages("en")
+    form = Form(msg)
+    choices = iter(["4096", "2"])  # bare number, then GiB
+    monkeypatch.setattr("builtins.input", lambda prompt: next(choices))
+    assert form.ask("installed", capacity) == 4096 * 2**30
+
+
+def test_capacity_bad_unit_then_valid(monkeypatch):
+    msg = cli.messages("en")
+    form = Form(msg)
+    choices = iter(["4096", "9", "1"])  # bare number, bad unit, MiB
+    monkeypatch.setattr("builtins.input", lambda prompt: next(choices))
+    assert form.ask("installed", capacity) == 4096 * 2**20
+
+
+def test_capacity_cancel_unit_selection(monkeypatch):
+    msg = cli.messages("en")
+    form = Form(msg)
+    monkeypatch.setattr("builtins.input", lambda prompt: "/q")
+    with pytest.raises(Cancelled):
+        form.ask("installed", capacity)
 
 
 def configure(home, path):
@@ -304,3 +328,62 @@ def test_library_changed_after_display(home, report, monkeypatch, capsys):
     assert warnings == ["invalid"]
     out = capsys.readouterr().out
     assert "2  Other" in out
+
+
+def test_manual_bare_capacity_with_unit(monkeypatch, capsys, home):
+    answers(
+        monkeypatch,
+        [
+            "Example",
+            "Lab PC",
+            "Synthetic CPU",
+            "1",
+            "1",
+            "4096",
+            "2",
+            "2048",
+            "2",
+            "0",
+            "1",
+            "2",
+            "1",
+            "1",
+            "1",
+            "Display",
+            "Linux",
+            "s",
+            "Lab",
+        ],
+    )
+    assert cli.main(["--lang", "en", "manual", "-o", "-"], context=LINUX) == 0
+    out, err = capsys.readouterr()
+    r = loads(out.encode())
+    assert r["memory"]["installed_bytes"]["value"] == 4096 * 2**30
+    assert r["memory"]["usable_bytes"]["value"] == 2048 * 2**30
+    assert r["label"] == "Lab"
+
+
+def test_manual_retains_answers_when_save_fails(monkeypatch, capsys, home):
+    def fail_save(args, msg, warn, report, data):
+        return 5
+
+    monkeypatch.setattr(cli, "save_machine", fail_save)
+    answers(monkeypatch, FULL + ["a", "Retain"])
+    assert cli.main(["--lang", "en", "manual"], context=LINUX) == 0
+    out, err = capsys.readouterr()
+    assert cli.messages("en")["uses"] in out
+
+
+def test_browse_quit_returns_none(home, report, monkeypatch):
+    folder = reports.library(True)
+    (folder / "machine.json").write_bytes(dumps(report))
+    monkeypatch.setattr("builtins.input", lambda prompt: "/q")
+    assert reports.browse(cli.messages("en"), lambda k: None) is None
+
+
+def test_browse_import_quit_returns_none(home, report, monkeypatch):
+    folder = reports.library(True)
+    (folder / "machine.json").write_bytes(dumps(report))
+    choices = iter(["i", "/q"])
+    monkeypatch.setattr("builtins.input", lambda prompt: next(choices))
+    assert reports.browse(cli.messages("en"), lambda k: None) is None

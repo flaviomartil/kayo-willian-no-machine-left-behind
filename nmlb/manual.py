@@ -10,6 +10,8 @@ from .collectors.common import description
 from .model import FIELDS, empty_section, unknown
 from .scan import COLLECTORS, VERSION
 
+_BARE_NUMBER = re.compile(r"[0-9]{1,12}(?:[.,][0-9]{1,9})?")
+
 
 class Cancelled(Exception):
     pass
@@ -78,6 +80,22 @@ class Form:
         self.answers = {}
         self.rows = []
 
+    def _select_unit(self, index=None):
+        title = self.msg["q_unit"]
+        parts = title.split("|")
+        header = parts[0].split(" · ")[0]
+        options = parts[1:]
+        prompt_text = header
+        if index is not None:
+            prompt_text = self.msg["disk_number"].format(number=index + 1) + " · " + prompt_text
+        for i, unit in enumerate(options, 1):
+            prompt_text += f"  {i}) {unit}"
+        while True:
+            raw = prompt(prompt_text)
+            if raw.isascii() and raw.isdecimal() and 1 <= int(raw) <= len(options):
+                return options[int(raw) - 1]
+            print(self.msg["bad_answer"], file=sys.stderr)
+
     def ask(self, key, parse=description, *, index=None):
         field = (key, index)
         title, *options = self.msg["q_" + key].split("|")
@@ -103,6 +121,10 @@ class Form:
                         value = None
                     elif isinstance(parse, tuple):
                         value = {str(i): v for i, v in enumerate(parse, 1)}[raw]
+                    elif parse is capacity and _BARE_NUMBER.fullmatch(raw):
+                        unit = self._select_unit(index)
+                        raw = f"{raw}{unit}"
+                        value = capacity(raw)
                     else:
                         value = parse(raw)
                     self.answers[field] = (value, raw)

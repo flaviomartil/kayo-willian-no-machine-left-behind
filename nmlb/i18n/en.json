@@ -180,6 +180,7 @@
   "q_wifi": "Wi-Fi present? · Check wireless adapters in network settings.|Yes|No",
   "q_video": "Graphics model (optional) · See display settings.",
   "q_os": "Current operating system · See About in settings.",
+  "q_unit": "Unit · Select the unit of measure.|MiB|GiB|TiB|MB|GB|TB",
   "cores": "cores",
   "threads": "threads",
   "computer": "Computer",

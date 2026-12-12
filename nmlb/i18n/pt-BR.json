@@ -180,6 +180,7 @@
   "q_wifi": "Tem Wi-Fi? · Veja os adaptadores sem fio nas configurações.|Sim|Não",
   "q_video": "Modelo de vídeo (opcional) · Consulte as configurações de tela.",
   "q_os": "Sistema operacional atual · Veja a seção Sobre nas configurações.",
+  "q_unit": "Unidade · Selecione a unidade de medida.|MiB|GiB|TiB|MB|GB|TB",
   "cores": "núcleos",
   "threads": "threads",
   "computer": "Computador",

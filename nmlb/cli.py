@@ -144,7 +144,7 @@ def menu(options, msg, warn, root, context):
         print(style("No Machine Left Behind", colors))
         print(msg["menu"])
         answer = input(msg["choose"] + " ").strip().lower()
-        if answer in ("6", "0", "q"):
+        if answer in ("6", "0", "q", "/q"):
             return 0
         if answer == "5":
             option = input("1 English   2 Português (Brasil) > ").strip()
@@ -201,7 +201,7 @@ def execute(args, msg, warn, root, context):
         report, evaluate = questionnaire(msg, args.label)
         data = dumps(report)
         status = save_machine(args, msg, warn, report, data)
-        if not status and evaluate:
+        if evaluate:
             view = parse(["assess"])
             view.verbose = args.verbose
             view.no_color = args.no_color
