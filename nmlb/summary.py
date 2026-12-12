@@ -213,6 +213,32 @@ def attention(report, msg):
         yield "", msg["verify_network"]
 
 
+def recommendations(machine, report, msg):
+    """Select operational checks from the facts that raised them.
+
+    General guidance lives in the detailed report and docs; the compact view
+    only repeats a check when this machine's facts make it relevant.
+    """
+    profiles = report["profiles"]
+    params = [profile["params"] for profile in profiles]
+    ram = {item.get("ram") for item in params}
+    disk = {item.get("disk") for item in params}
+    missing = {key.split(".")[0] for p in profiles for key in p["missing_facts"]}
+    adapters = machine["network"]["adapters"]
+    keys = []
+    if "memory" in missing or ram & {"low", "below", "uncertain", "inconsistent"}:
+        keys.append("swap")
+    if "enough" in disk:
+        keys.append("free_space")
+    if adapters:
+        keys.append("connectivity")
+    if any(a["driver"]["value"] is None for a in adapters) or any(
+        a["driver"]["value"] is None for a in machine["graphics"]["adapters"]
+    ):
+        keys.append("drivers")
+    return [msg[key] for key in keys if key in msg]
+
+
 def summary(machine, report, msg, colors, width=80):
     lines = []
 
@@ -248,13 +274,8 @@ def summary(machine, report, msg, colors, width=80):
         line(profile_line(profile, msg))
         if profile["verdict"] == "candidate":
             line(msg["example_" + profile["id"]], "    ")
-    checks = []
-    for profile in report["profiles"]:
-        for key in profile.get("checks", ()):
-            if key in msg and key not in checks:
-                checks.append(key)
-    for key in checks:
-        line(msg[key], "- ")
+    for text in recommendations(machine, report, msg):
+        line(text, "- ")
     section("choices")
     choices = {}
     for item in report["distributions"]:
