@@ -4,6 +4,7 @@
     "name": "Debian 13",
     "image": "amd64",
     "active": true,
+    "requires_64bit": true,
     "verified_at": "2026-12-11",
     "support_end": null,
     "reference": "D13-install",
@@ -18,11 +19,17 @@
     "id": "debian12",
     "name": "Debian 12",
     "image": "i386",
-    "active": false,
+    "active": true,
+    "requires_64bit": false,
     "verified_at": "2026-12-11",
     "support_end": "2028-06-30",
-    "reference": "D12-lts",
-    "requirements": null
+    "reference": "D12-install",
+    "architecture_reference": "D12-lts",
+    "conditions": ["swap", "non_live"],
+    "requirements": {
+      "desktop": {"minimum": "1 GB", "recommended": "2 GB", "disk": "10 GB"},
+      "no_desktop": {"minimum": "256 MB", "recommended": "512 MB", "disk": "4 GB", "installer": "text"}
+    }
   },
   {
     "id": "antix26",
@@ -31,7 +38,29 @@
     "active": false,
     "verified_at": "2026-12-11",
     "support_end": null,
-    "reference": "antiX-images",
+    "reference": "antiX-faq",
+    "architecture_reference": "antiX-images",
+    "requirements": null
+  },
+  {
+    "id": "void",
+    "name": "Void Linux",
+    "image": "i686",
+    "active": false,
+    "verified_at": "2026-12-11",
+    "support_end": null,
+    "reference": "void-install",
+    "requirements": null
+  },
+  {
+    "id": "mx25",
+    "name": "MX Linux 25",
+    "image": "amd64",
+    "active": false,
+    "verified_at": "2026-12-11",
+    "support_end": null,
+    "reference": "mx25-manual",
+    "architecture_reference": "mx25-arch",
     "requirements": null
   }
 ]

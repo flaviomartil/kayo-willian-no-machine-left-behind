@@ -125,23 +125,23 @@ def test_divergent(machine, usable, installed, expected):
 
 
 @pytest.mark.parametrize(
-    "arch,bits,expected",
+    "arch,bits,expected,debian12",
     [
-        ("arm", True, "not_recommended"),
-        ("riscv", None, "not_recommended"),
-        ("other", True, "not_recommended"),
-        ("x86", False, "not_recommended"),
-        (None, False, "not_recommended"),
-        ("x86", None, "not_evaluable"),
-        (None, True, "not_evaluable"),
+        ("arm", True, "not_recommended", "not_recommended"),
+        ("riscv", None, "not_recommended", "not_recommended"),
+        ("other", True, "not_recommended", "not_recommended"),
+        ("x86", False, "not_recommended", "candidate"),
+        (None, False, "not_recommended", "not_evaluable"),
+        ("x86", None, "not_evaluable", "candidate"),
+        (None, True, "not_evaluable", "not_evaluable"),
     ],
 )
-def test_architecture(machine, arch, bits, expected):
+def test_architecture(machine, arch, bits, expected, debian12):
     machine["cpu"].update(architecture=manual(arch), cpu_64bit_capable=manual(bits))
     assert verdict(machine) == expected
-    assert all(
-        d["verdict"] == "not_evaluable" for d in result(machine)["distributions"][2:]
-    )
+    distributions = result(machine)["distributions"]
+    assert [d["verdict"] for d in distributions[2:4]] == [debian12, debian12]
+    assert all(d["verdict"] == "not_evaluable" for d in distributions[4:])
 
 
 @pytest.mark.parametrize(
@@ -473,6 +473,96 @@ def test_catalog_missing(machine):
         and any(k.startswith("catalog.") for k in p["missing_facts"])
         for p in r["profiles"]
     )
+
+
+def test_debian12_thresholds(machine):
+    # Bookworm i386 table: desktop 1 GB/2 GB/10 GB, no desktop 256 MB/512 MB/4 GB.
+    machine["cpu"].update(cpu_64bit_capable=manual(False))
+    cases = [
+        (2 * G, 10 * G, "candidate", "candidate"),
+        (512 * M, 4 * G, "limited", "candidate"),
+        (256 * M, 4 * G, "limited", "limited"),
+        (2 * G, 4 * G - 1, "limited", "limited"),
+    ]
+    for ram, disk, desktop, no_desktop in cases:
+        machine["memory"].update(usable_bytes=manual(ram), installed_bytes=manual(ram))
+        machine["storage"]["devices"] = [drive(disk)]
+        rows = {d["id"]: d for d in result(machine)["distributions"]}
+        assert rows["debian13_desktop"]["verdict"] == "not_recommended"
+        assert rows["debian12_desktop"]["verdict"] == desktop
+        assert rows["debian12_no_desktop"]["verdict"] == no_desktop
+        assert "cpu.arch_exclusion" not in rows["debian12_desktop"]["finding_ids"]
+        assert "cpu.arch_exclusion" in rows["debian13_desktop"]["finding_ids"]
+
+
+def test_research_entries_inconclusive(machine):
+    rules = load_rules()
+    r = result(machine)
+    rows = {d["id"]: d for d in r["distributions"]}
+    assert rows["debian12_desktop"]["verdict"] == "candidate"
+    for key in ("antix26", "void", "mx25"):
+        row = rows[key]
+        assert row["active"] is False
+        assert row["verdict"] == "not_evaluable"
+        assert row["message_key"] == key
+        assert row["missing_facts"] == ["catalog." + key + ".requirements"]
+        assert row["basis"]["url"] == rules["references"][row["basis"]["reference_id"]]
+        assert row["evidence"][0]["path"] == "cpu.architecture"
+    stale = result(machine, NOW + timedelta(days=181))
+    assert all(d["verdict"] == "not_evaluable" for d in stale["distributions"])
+    assert stale["distributions"][2]["clock_status"] == "stale"
+    assert "catalog.stale" in stale["distributions"][2]["missing_facts"]
+    for lang in ("en", "pt-BR"):
+        text = render(r, messages(lang), rules["references"]).decode()
+        assert messages(lang)["void"] in text
+        assert messages(lang)["mx25"] in text
+        assert "Debian 12 i386" in text
+
+
+def test_catalog_integrity():
+    from datetime import date
+
+    rules = load_rules()
+    entries = rules["distributions"]
+    by_id = {e["id"]: e for e in entries}
+    assert set(by_id) == {"debian13", "debian12", "antix26", "void", "mx25"}
+    assert {e["id"] for e in entries if e["active"]} == {"debian13", "debian12"}
+    for entry in entries:
+        assert entry["reference"] in rules["references"]
+        if entry.get("architecture_reference"):
+            assert entry["architecture_reference"] in rules["references"]
+        date.fromisoformat(entry["verified_at"])
+        if entry["support_end"]:
+            assert date.fromisoformat(entry["support_end"]) > date.fromisoformat(
+                entry["verified_at"]
+            )
+    for url in rules["references"].values():
+        assert url.startswith("https://") and len(url) <= 256
+
+    def amount(text):
+        number, unit = text.split()
+        return int(number) * {"MB": M, "GB": G}[unit]
+
+    for entry in entries:
+        if not entry["active"]:
+            assert entry["requirements"] is None
+            continue
+        assert set(entry["requirements"]) == {"desktop", "no_desktop"}
+        for limits in entry["requirements"].values():
+            assert amount(limits["minimum"]) <= amount(limits["recommended"])
+            assert amount(limits["disk"]) > 0
+    assert by_id["debian13"]["requires_64bit"] is True
+    assert by_id["debian12"]["requires_64bit"] is False
+    assert by_id["debian12"]["support_end"] == "2028-06-30"
+    assert by_id["debian12"]["requirements"] == {
+        "desktop": {"minimum": "1 GB", "recommended": "2 GB", "disk": "10 GB"},
+        "no_desktop": {
+            "minimum": "256 MB",
+            "recommended": "512 MB",
+            "disk": "4 GB",
+            "installer": "text",
+        },
+    }
 
 
 def test_references_and_messages(scanned):

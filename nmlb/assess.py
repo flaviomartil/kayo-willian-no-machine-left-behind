@@ -98,7 +98,8 @@ def decide(report, entry, mode, clock, alerts):
     firmware = report["firmware"]
     arch = value(cpu["architecture"])
     capable = value(cpu["cpu_64bit_capable"])
-    blocked = arch not in (None, "x86") or capable is False
+    requires_64bit = bool(entry.get("requires_64bit"))
+    blocked = arch not in (None, "x86") or (requires_64bit and capable is False)
     missing = []
     checks = [
         "free_space",
@@ -117,7 +118,7 @@ def decide(report, entry, mode, clock, alerts):
             proof.append(evidence(group + "." + field, report[group][field]))
     if arch is None:
         missing.append("cpu.architecture")
-    if capable is None:
+    if capable is None and requires_64bit:
         missing.append("cpu.cpu_64bit_capable")
     width = firmware["uefi_bitness"]["value"]
     if width == 32:
@@ -131,7 +132,7 @@ def decide(report, entry, mode, clock, alerts):
     if not limits or not {"minimum", "recommended", "disk"} <= limits.keys():
         limits = None
     if not entry["active"] or not limits:
-        missing.append("catalog.debian13." + mode)
+        missing.append("catalog." + entry.get("id", "debian13") + "." + mode)
     ram = disk_state = "unknown"
     if limits:
         ram, pending = ram_result(
@@ -203,6 +204,7 @@ def decide(report, entry, mode, clock, alerts):
             for f in alerts
             if f["category"]
             in ("cpu", "firmware", "memory", "storage", "catalog", "general")
+            and not (f["message_key"] == "arch_exclusion" and not requires_64bit)
         ],
         message_key=key,
         params=dict(
@@ -250,7 +252,7 @@ def evaluate(report, *, sha256, now, tool, rules):
             k: entry[k]
             for k in ("name", "image", "verified_at", "support_end", "active")
         }
-        if key != "debian13":
+        if not entry.get("requirements"):
             distributions.append(
                 dict(
                     id=key,
@@ -272,6 +274,8 @@ def evaluate(report, *, sha256, now, tool, rules):
         for profile, mode in rules["profiles"].items():
             decision = decide(report, entry, mode, clock, alerts)
             distributions.append(dict(id=key + "_" + mode, **info, **decision))
+            if key != "debian13":
+                continue
             result = dict(id=profile, **decision)
             if profile == "light_server":
                 adapters = report["network"]["adapters"]

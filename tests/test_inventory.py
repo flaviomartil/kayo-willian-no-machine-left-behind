@@ -461,11 +461,13 @@ def test_simulated_assessments(request, scenario, desktop, server, context):
     Draft202012Validator(assessment_schema).validate(r)
     assert [p["verdict"] for p in r["profiles"]] == [desktop, server]
     assert [p["verdict"] for p in r["distributions"][:2]] == [desktop, server]
-    assert all(p["verdict"] == "not_evaluable" for p in r["distributions"][2:])
+    assert [p["verdict"] for p in r["distributions"][2:4]] == [desktop, server]
+    assert all(p["verdict"] == "not_evaluable" for p in r["distributions"][4:])
     for lang in ("en", "pt-BR"):
         msg = messages(lang)
         compact = summary(machine, r, msg, {}).decode()
-        assert "Debian 13" in compact and msg["short_candidate"] in compact
+        assert "Debian 13" in compact and "Debian 12 i386" in compact
+        assert msg["short_candidate"] in compact
         assert msg["example_light_server"] in compact
         assert (
             "100 Mb/s" in compact
@@ -476,7 +478,8 @@ def test_simulated_assessments(request, scenario, desktop, server, context):
             t not in compact
             for t in (
                 "antiX",
-                "Debian 12",
+                "Void",
+                "MX Linux",
                 "PRIVATE-CANARY",
                 "SHA-256",
                 "https:",
