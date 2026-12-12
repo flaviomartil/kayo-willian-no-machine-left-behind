@@ -39,6 +39,38 @@ A RAM utilizável tem prioridade. Abaixo do mínimo, uma quantidade instalada de
 
 O alvo é o maior dispositivo físico elegível, não removível e de tamanho conhecido. O menor ID local em ordem alfabética desempata. Os tamanhos nunca são somados. Em coletas automáticas e [relatórios manuais](manual.md), a comparação exige evidência de interface ATA nativa, NVMe, MMC ou SD. Discos com sinais de virtualização ou origem incerta não comprovam capacidade. Inventário incompleto, tamanho ou removibilidade desconhecidos impedem uma conclusão negativa quando podem mudar o resultado. Um disco suficiente já confirmado pode qualificar o perfil. Os IDs locais valem apenas para a entrada analisada.
 
+## Sugestões práticas de reaproveitamento
+
+### Usos úteis
+
+- **Tarefas básicas de desktop.** `light_desktop` pode triar uma máquina para edição de texto, leitura de PDFs, navegação, mídia, fotos ou outros usos leves. Confira drivers, folga de memória, armazenamento, boot, periféricos e a carga real antes de confiar no uso.
+- **Compartilhamento de arquivos.** `light_server` pode triar uma máquina para compartilhar arquivos na rede local. Confira capacidade e saúde do disco, espaço livre, link e drivers de rede, permissões, serviço de compartilhamento, memória e teste real de transferência; capacidade candidata não basta.
+- **Pequenos homelabs.** `light_server`, às vezes `light_desktop`, pode servir para experimentos, serviços de teste, backups, impressão, monitoramento ou compartilhamento em rede. Confira os requisitos de cada serviço; um veredito deste perfil Debian não garante outra distribuição, virtualização ou carga.
+
+São usos possíveis, não promessa de desempenho nem de confiabilidade. Escolha cargas compatíveis com requisitos verificados, não com velocidade prometida.
+
+### Considerar limitações de armazenamento, rede, memória e drivers
+
+- **Armazenamento.** A capacidade bruta de um disco elegível é comparada; não é espaço livre, espaço utilizável após backups nem requisito de armazenamento da carga. Confira espaço livre, saúde, removibilidade, interface, disco alvo, inventário, backup e mínimos exigidos pelo uso real.
+- **Rede.** Driver vinculado ou presença de Wi-Fi/Ethernet não prova qualidade do link, velocidade, endereçamento, permissões, firewall nem serviço exigido. Confira `network_driver`, `unbound`, pendências, conectividade real e teste específico da carga.
+- **Memória.** Confira RAM instalada e utilizável, `minimum`, `recommended`, `limited`, `usable_ram`, resultados `ram_*`, outras reservas e swap adequado. `limited` pode indicar limitação conhecida de RAM ou disco; `not_evaluable` pode indicar dados ausentes ou incoerentes.
+- **Drivers.** Confira drivers de armazenamento, rede, vídeo, firmware, periféricos e demais componentes no kernel pretendido. Um driver ausente em um kernel pode existir em outro; driver vinculado não prova compatibilidade completa.
+
+### Resultados candidatos, limitados e inconclusivos
+
+1. `candidate` indica que a comparação documentada de capacidade nominal foi atendida. Não prova desempenho, confiabilidade, segurança física, suporte completo ao hardware nem uso real. Confira `checks`, `missing_facts`, achados, condições documentadas e testes físicos.
+2. `limited` indica limitação conhecida de RAM ou capacidade de disco, inclusive RAM entre o mínimo e o recomendado. Leia `params.ram`, `params.disk`, `requirements`, `missing_facts` e `checks`; considere usos que caibam ou verifique a inclusão de hardware. Não significa que todo uso é impossível.
+3. `not_evaluable` aparece como Inconclusivo. Faltam dados, medidas coerentes ou referências atuais, ou há evidência bloqueante para concluir. Confira `missing_facts`, `checks`, achados, `inconclusive`, evidências e estado do catálogo; inconclusivo não significa incompatível, inseguro ou inutilizável.
+4. `not_recommended` marca um bloqueio conhecido para esta imagem, como CPU incompatível ou falha SMART explícita no disco alvo. Faça backup e avalie outras opções separadamente.
+
+### Requisitos documentados, heurísticas e testes físicos
+
+1. **Requisitos documentados.** Itens `documented` vêm da fonte vinculada, como memória, disco, swap, condições não Live e instalador textual para `no_desktop`, imagem e arquitetura suportadas do Debian 13 amd64. A tabela acima reproduz a comparação atualmente incluída. Confira a documentação atual na origem porque limites podem mudar. `tool_semantics` explica o significado da saída da ferramenta, não acrescenta evidência de hardware.
+2. **Heurísticas.** Itens `heuristic` e as regras locais do NMLB são triagem conservadora. Escolha de disco, verificações de capacidade, vereditos, sugestões e exemplos são heurísticas locais, não certificação, benchmark nem medição. `candidate` ainda depende de os requisitos documentados serem suficientes para o reaproveitamento real.
+3. **Testes físicos.** Os `checks` restantes são verificações operacionais na máquina; o NMLB não executa todas. Teste boot, instalação, drivers, armazenamento, rede, estabilidade de memória, periféricos, backup/recuperação e cargas reais. Confira o funcionamento no kernel, distribuição e carga pretendidos. Testes físicos são separados de limites documentados e vereditos heurísticos.
+
+**Não há promessa de desempenho.** Resultados candidatos e limitados tratam de capacidade nominal. Desempenho, confiabilidade, segurança física, compatibilidade, segurança, consumo e velocidade útil para uma carga seguem sem confirmação, salvo teste separado; nenhum resultado de desempenho é implicado.
+
 ## Saúde e incerteza
 
 - Os indicadores eMMC A e B são independentes. Os códigos 0x01 a 0x0A indicam consumo estimado entre (código − 1) × 10% e código × 10%. O código 0x0B ultrapassa a vida máxima estimada. Pre-EOL 0x01 indica normal, 0x02 alerta e 0x03 urgência. Os demais valores, inclusive zero, ficam sem interpretação. Alertas pedem backup. Nenhum código prevê a data de falha.

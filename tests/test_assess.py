@@ -509,3 +509,114 @@ def test_compact_warnings(scanned, lang):
     for days, key in [(181, "stale"), (-1, "untrusted")]:
         r = result(scanned, NOW + timedelta(days=days))
         assert msg["short_" + key] in summary(scanned, r, msg, {}).decode()
+
+
+REUSE_KEYS = (
+    "reuse_workloads",
+    "reuse_limits",
+    "reuse_outcomes",
+    "reuse_documented",
+    "reuse_heuristic",
+    "reuse_physical",
+)
+
+
+def compact_text(source, lang="en"):
+    from nmlb.summary import summary
+
+    msg = messages(lang)
+    text = " ".join(summary(source, result(source), msg, {}).decode().split())
+    return msg, text
+
+
+def network_adapter(bound=None, driver=None):
+    return dict(
+        id="net0",
+        kind=manual("ethernet"),
+        bus=unknown(),
+        operstate=unknown(),
+        speed_mbps=unknown(),
+        driver_bound=manual(bound),
+        driver=manual(driver) if driver is not None else unknown(),
+        vendor_id=unknown(),
+        device_id=unknown(),
+    )
+
+
+@pytest.mark.parametrize("lang", ["en", "pt-BR"])
+def test_compact_drops_unconditional_reuse_guidance(scanned, lang):
+    msg, text = compact_text(scanned, lang)
+    for key in REUSE_KEYS:
+        assert msg[key] not in text
+    verbose = render(result(scanned), msg, load_rules()["references"]).decode()
+    for key in REUSE_KEYS:
+        assert msg[key] in verbose
+
+
+@pytest.mark.parametrize("lang", ["en", "pt-BR"])
+def test_compact_recommendations_follow_hardware(machine, lang):
+    msg, text = compact_text(machine, lang)
+    assert msg["free_space"] in text
+    for key in ("swap", "connectivity", "drivers", "non_live", "workload"):
+        assert msg[key] not in text, key
+
+
+def test_compact_recommends_swap_for_low_memory(machine):
+    msg = messages("en")
+    machine["memory"]["usable_bytes"] = manual(512 * M)
+    _, text = compact_text(machine)
+    assert msg["swap"] in text
+
+
+def test_compact_recommends_swap_for_unknown_memory(machine):
+    msg = messages("en")
+    machine["memory"].update(usable_bytes=unknown(), installed_bytes=unknown())
+    _, text = compact_text(machine)
+    assert msg["swap"] in text
+
+
+def test_compact_omits_free_space_without_eligible_disk(machine):
+    msg = messages("en")
+    machine["storage"]["devices"][0]["size_bytes"] = unknown()
+    _, text = compact_text(machine)
+    assert msg["free_space"] not in text
+
+
+def test_compact_recommends_network_checks_from_adapters(machine):
+    msg = messages("en")
+    machine["network"].update(
+        enumeration="partial",
+        adapters=[network_adapter(bound=True, driver="e1000e")],
+    )
+    _, text = compact_text(machine)
+    assert msg["connectivity"] in text
+    assert msg["drivers"] not in text
+
+    machine["network"]["adapters"] = [network_adapter()]
+    _, text = compact_text(machine)
+    assert msg["drivers"] in text
+
+
+def test_compact_recommends_drivers_for_unknown_graphics_driver(machine):
+    msg = messages("en")
+    machine["graphics"].update(
+        enumeration="partial",
+        adapters=[
+            dict(
+                id="gpu0",
+                model=unknown(),
+                driver_bound=unknown(),
+                driver=unknown(),
+                vendor_id=unknown(),
+                device_id=unknown(),
+            )
+        ],
+    )
+    _, text = compact_text(machine)
+    assert msg["drivers"] in text
+
+
+def test_compact_keeps_unknown_fact_warnings(machine):
+    msg, text = compact_text(machine)
+    assert msg["verify_boot"] in text
+    assert msg["verify_health"] in text
