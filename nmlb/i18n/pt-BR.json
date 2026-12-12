@@ -137,6 +137,7 @@
   "short_untrusted": "Confira a data do sistema e repita a avaliação.",
   "short_limits": "Estimativa inicial. Teste a compatibilidade e o desempenho antes de instalar.",
   "short_more": "Use --verbose para ver os detalhes técnicos.",
+  "details_prompt": "Pressione V para ver os detalhes técnicos, Enter para voltar ou /q para sair:",
   "verbose_scan": "Estado da coleta",
   "short_collect": "Confira o hardware no manual ou no firmware do computador e tente novamente.",
   "both_modes": "com ou sem ambiente gráfico",

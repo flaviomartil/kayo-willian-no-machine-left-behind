@@ -137,6 +137,7 @@
   "short_untrusted": "Check the system date and repeat the assessment.",
   "short_limits": "Initial estimate. Test compatibility and performance before installing.",
   "short_more": "Use --verbose for technical details.",
+  "details_prompt": "Press V for technical details, Enter to go back or /q to quit:",
   "verbose_scan": "Collection status",
   "short_collect": "Check the hardware in the computer manual or firmware and try again.",
   "both_modes": "with or without a desktop",

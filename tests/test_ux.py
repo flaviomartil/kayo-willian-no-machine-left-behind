@@ -31,6 +31,7 @@ def test_keyboard(terminal, private, tree, context, monkeypatch):
         [
             "bad",
             "1",
+            "",
             "3",
             "Lab",
             "4",
@@ -42,8 +43,10 @@ def test_keyboard(terminal, private, tree, context, monkeypatch):
             "missing",
             "i",
             "saved.json",
+            "",
             "4",
             "1",
+            "",
             "5",
             "1",
             "6",
@@ -75,6 +78,32 @@ def test_menu_language_slash_q_goes_back(terminal, monkeypatch):
     out, err = terminal.readouterr()
     assert cli.messages("en")["bad_answer"] not in err
     assert out.count(cli.messages("en")["menu"]) == 2
+
+
+def test_assessment_details_after_summary(terminal, tree, context, monkeypatch):
+    choices = iter(["v", ""])
+    monkeypatch.setattr("builtins.input", lambda prompt: next(choices))
+    assert cli.main(["check"], root=tree, context=context) == 0
+    out, err = terminal.readouterr()
+    assert cli.messages("en")["details_prompt"] in err
+    assert "SHA-256" in out
+
+
+def test_assessment_back_after_summary(terminal, tree, context, monkeypatch):
+    monkeypatch.setattr("builtins.input", lambda prompt: "")
+    assert cli.main(["check"], root=tree, context=context) == 0
+    out, err = terminal.readouterr()
+    assert cli.messages("en")["details_prompt"] in err
+    assert "SHA-256" not in out
+
+
+def test_assessment_details_bad_answer(terminal, tree, context, monkeypatch):
+    choices = iter(["x", "/q"])
+    monkeypatch.setattr("builtins.input", lambda prompt: next(choices))
+    assert cli.main(["check"], root=tree, context=context) == 0
+    out, err = terminal.readouterr()
+    assert cli.messages("en")["bad_answer"] in err
+    assert "SHA-256" not in out
 
 
 @pytest.mark.parametrize("exception,status", [(KeyboardInterrupt, 130), (EOFError, 0)])

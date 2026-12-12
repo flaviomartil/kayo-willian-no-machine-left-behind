@@ -316,6 +316,7 @@ def run_assessment(args, msg, warn, data=None, *, to_stderr=False):
         warn("invalid")
         return 3
     validate_assessment(result, rules)
+    interactive = False
     if args.format == "json":
         output = (
             json.dumps(
@@ -331,6 +332,7 @@ def run_assessment(args, msg, warn, data=None, *, to_stderr=False):
         validate = validate_text
     else:
         terminal = not to_stderr and args.output == "-" and sys.stdout.isatty()
+        interactive = terminal and sys.stdin.isatty()
         colors = palette(sys.stdout, args.no_color) if terminal else {}
         width = min(80, shutil.get_terminal_size().columns) if terminal else 80
         output = summary(machine, result, msg, colors, width)
@@ -355,4 +357,19 @@ def run_assessment(args, msg, warn, data=None, *, to_stderr=False):
     except (ValueError, OSError):
         warn("output")
         return 5
+    if interactive:
+        details = render(result, msg, rules["references"], hardware(machine, msg))
+        while True:
+            print(msg["details_prompt"], end=" ", file=sys.stderr, flush=True)
+            try:
+                choice = input("").strip().casefold()
+            except (EOFError, OSError, StopIteration):
+                break
+            if not choice or choice == "/q":
+                break
+            if choice in ("v", "d"):
+                sys.stdout.buffer.write(details)
+                sys.stdout.buffer.flush()
+            else:
+                warn("bad_answer")
     return 0

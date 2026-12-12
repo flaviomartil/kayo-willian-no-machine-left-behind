@@ -298,12 +298,13 @@ def test_external_import(home, report, monkeypatch, capsys):
     monkeypatch.setattr(cli, "scan", forbid)
     path = home / "external.json"
     path.write_bytes(dumps(report))
-    answers(monkeypatch, ["4", "i", str(path), "6"])
+    answers(monkeypatch, ["4", "i", str(path), "", "6"])
     monkeypatch.setattr(sys.stdin, "isatty", lambda: True)
     monkeypatch.setattr(sys.stdout, "isatty", lambda: True)
     assert cli.main([], context=LINUX) == 0
     out, err = capsys.readouterr()
-    assert "Synthetic CPU" in out and not err
+    assert "Synthetic CPU" in out
+    assert err.strip() == cli.messages("en")["details_prompt"]
     assert not (home / "NMLB").exists()
 
 
