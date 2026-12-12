@@ -147,41 +147,40 @@ def cpu_support(report, entry):
         if capable is None:
             return "unknown", None, ["cpu.cpu_64bit_capable"]
         return "candidate", None, []
-    # Non-64-bit image: eligibility needs affirmative capability evidence
-    # (a 64-bit CPU, generation at/above the minimum, or an explicit i686
-    # capability flag). The observed cpu family is not capability proof: it
-    # only marks the CPU as consistent with the minimum, so family alone
-    # (and family combined with a below-minimum generation) stays
-    # inconclusive instead of silently eligible.
+    # Non-64-bit image: a positive decision needs affirmative capability
+    # evidence, either verified x86-64 support (cpu_64bit_capable) or an
+    # explicit i686 capability flag. The observed family and generation are
+    # only consistency signals: an inferred i686 generation or a family 6
+    # record does not prove the required instructions are present, so it
+    # stays inconclusive. Conflicting signals (e.g. capability true with a
+    # below-minimum generation) also stay inconclusive rather than being
+    # resolved by the family or generation branch.
     family = value(cpu["cpu_family"]) if cpu.get("cpu_family") else None
     generation = value(cpu["cpu_generation"]) if cpu.get("cpu_generation") else None
     i686 = value(cpu["cpu_i686_capable"]) if cpu.get("cpu_i686_capable") else None
     minimum_rank = generation_rank(min_generation) if min_generation else None
-    eligible = capable is True
+    eligible = capable is True or i686 is True
     below = False
-    family_consistent = False
+    consistent = False
     if family is not None and min_family is not None:
         if family >= min_family:
-            family_consistent = True
+            consistent = True
         else:
             below = True
     if generation is not None and minimum_rank is not None:
         rank = generation_rank(generation)
         if rank is not None:
             if rank >= minimum_rank:
-                eligible = True
+                consistent = True
             else:
                 below = True
             if capable is False and rank == 7:
                 below = True
-    if minimum_rank == 6 and i686 is not None:
-        if i686:
-            eligible = True
-        else:
-            below = True
+    if minimum_rank == 6 and i686 is False:
+        below = True
     if eligible and below:
         return "unknown", None, ["cpu.cpu_generation"]
-    if below and family_consistent:
+    if below and consistent:
         return "unknown", None, ["cpu.cpu_generation"]
     if below:
         key = "debian12_cpu" if entry.get("id") == "debian12" else "architecture"

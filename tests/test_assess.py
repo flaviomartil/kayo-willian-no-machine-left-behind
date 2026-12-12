@@ -148,17 +148,20 @@ def test_architecture(machine, arch, bits, expected, debian12):
     "family,generation,i686,bits,debian12,reason",
     [
         (6, None, None, False, "not_evaluable", "inconclusive"),
-        (6, "i686", None, None, "candidate", None),
-        (None, "i686", None, False, "candidate", None),
+        # Family and generation are informative only: without explicit
+        # capability evidence they cannot make a 32-bit machine eligible.
+        (6, "i686", None, None, "not_evaluable", "inconclusive"),
+        (None, "i686", None, False, "not_evaluable", "inconclusive"),
         (None, None, True, False, "candidate", None),
+        (6, "i686", True, False, "candidate", None),
         (5, None, None, False, "not_recommended", "debian12_cpu"),
         (None, "i586", None, False, "not_recommended", "debian12_cpu"),
         (None, "Pentium", None, False, "not_recommended", "debian12_cpu"),
         (None, "i486", None, False, "not_recommended", "debian12_cpu"),
         (None, None, False, False, "not_recommended", "debian12_cpu"),
-        (None, "Pentium M", None, False, "candidate", None),
-        (None, "Pentium D", None, None, "candidate", None),
-        (None, "Athlon XP", None, False, "candidate", None),
+        (None, "Pentium M", None, False, "not_evaluable", "inconclusive"),
+        (None, "Pentium D", None, None, "not_evaluable", "inconclusive"),
+        (None, "Athlon XP", None, False, "not_evaluable", "inconclusive"),
         (None, "MysteryCPU 3000", None, False, "not_evaluable", "inconclusive"),
         (None, None, None, False, "not_evaluable", "inconclusive"),
         (None, None, None, None, "not_evaluable", "inconclusive"),
@@ -269,6 +272,7 @@ def test_debian13_fallback_without_catalog_entry(machine):
         cpu_64bit_capable=manual(False),
         cpu_family=manual(6),
         cpu_generation=manual("i686"),
+        cpu_i686_capable=manual(True),
     )
     r = result(machine, rules=rules)
     assert all(p["verdict"] == "not_evaluable" for p in r["profiles"])
@@ -293,6 +297,37 @@ def test_debian12_older_report_without_cpu_fields(machine):
         assert "cpu.cpu_generation" in row["missing_facts"]
 
 
+def test_debian12_collected_cpu_missing_flags(context, tmp_path):
+    # End-to-end: /proc/cpuinfo with family 6 but no flags yields an i686
+    # generation observation and no capability field. With otherwise
+    # sufficient hardware, the inferred generation must stay inconclusive.
+    proc = tmp_path / "proc"
+    proc.mkdir()
+    (proc / "cpuinfo").write_text(
+        "processor: 0\ncpu family: 6\nmodel name: Synthetic CPU\n"
+    )
+    (proc / "meminfo").write_text("MemTotal: 2097152 kB\nSwapTotal: 0 kB\n")
+    report = scan(context, tmp_path, now=NOW)
+    for item in report["collection"]["collectors"]:
+        if item["id"] == "storage":
+            item["status"] = "partial"
+            item["reason"] = "not_available"
+    disk = drive()
+    for key in ("size_bytes", "removable", "interface"):
+        disk[key] = detected(disk[key]["value"], "sysfs:block")
+    report["storage"].update(enumeration="complete", devices=[disk])
+    assert report["memory"]["usable_bytes"] == detected(2 * G, "proc:meminfo")
+    assert report["cpu"]["cpu_family"] == detected(6, "proc:cpuinfo")
+    assert report["cpu"]["cpu_generation"] == detected("i686", "proc:cpuinfo")
+    assert "cpu_i686_capable" not in report["cpu"]
+    rows = {d["id"]: d for d in result(report)["distributions"]}
+    for mode in ("desktop", "no_desktop"):
+        row = rows["debian12_" + mode]
+        assert row["verdict"] == "not_evaluable"
+        assert row["message_key"] == "inconclusive"
+        assert "cpu.cpu_generation" in row["missing_facts"]
+
+
 @pytest.mark.parametrize(
     "boot,width,expected",
     [
@@ -308,6 +343,7 @@ def test_debian12_boot_media(machine, boot, width, expected):
         cpu_64bit_capable=manual(False),
         cpu_family=manual(6),
         cpu_generation=manual("i686"),
+        cpu_i686_capable=manual(True),
     )
     machine["firmware"].update(boot_mode=manual(boot), uefi_bitness=manual(width))
     rows = {d["id"]: d for d in result(machine)["distributions"]}
@@ -655,6 +691,7 @@ def test_debian12_thresholds(machine):
         cpu_64bit_capable=manual(False),
         cpu_family=manual(6),
         cpu_generation=manual("i686"),
+        cpu_i686_capable=manual(True),
     )
     cases = [
         (2 * G, 10 * G, "candidate", "candidate"),
