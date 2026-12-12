@@ -570,6 +570,13 @@ def test_evidence_recommendations_respect_known_facts(machine):
     r = result(source)
     compact = summary(source, r, msg, {}).decode()
     compact_flat = " ".join(compact.split())
-    for key in ("free_space", "swap", "non_live", "drivers", "connectivity", "workload"):
+    for key in (
+        "free_space",
+        "swap",
+        "non_live",
+        "drivers",
+        "connectivity",
+        "workload",
+    ):
         assert msg[key] in compact_flat, key
     assert msg["boot"] not in compact_flat
