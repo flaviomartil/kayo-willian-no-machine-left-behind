@@ -30,7 +30,7 @@ Execute `nmlb`, digite **1** e pressione **Enter**. O resumo mostra processador,
 
 - **2** abre o [questionário manual](manual.md). Pressione Enter quando não souber a resposta. Revise e escolha salvar ou salvar e avaliar.
 - **3** salva um relatório de hardware com um apelido opcional para o computador.
-- **4** abre um relatório pelo número. Pressione **I** para importar um arquivo externo.
+- **4** mostra a pasta da biblioteca e abre um relatório pelo número, com apelido separado de fabricante/modelo e data legível. Pressione **I** para importar um arquivo externo; caminho inválido permite tentar de novo sem sair da tela.
 - **5** altera o idioma durante a sessão.
 - **6** sai do menu. Ctrl+D em uma linha vazia do menu encerra o programa e Ctrl+C interrompe a operação.
 
