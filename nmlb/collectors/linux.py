@@ -92,6 +92,20 @@ def cpu(reader):
     if all(re.fullmatch("[0-9]+", r.get("cpu family", "")) for r in records):
         put("architecture", "x86")
         flags = [set(r.get("flags", "").split()) for r in records]
+        families = {int(r["cpu family"]) for r in records}
+        if len(families) == 1:
+            family = families.pop()
+            put("cpu_family", family)
+            long_mode = all("lm" in f for f in flags)
+            generation = (
+                "x86-64"
+                if long_mode
+                else "i686"
+                if family >= 6
+                else {5: "i586", 4: "i486"}.get(family, "i386")
+            )
+            put("cpu_generation", generation)
+            put("cpu_i686_capable", generation in ("i686", "x86-64"))
         if all("lm" in f for f in flags):
             put("cpu_64bit_capable", True)
         if all(f & {"vmx", "svm"} for f in flags):

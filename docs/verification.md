@@ -64,6 +64,16 @@ Historical verification at `21e9c4c`: 364 tests passed on each of the five Pytho
 
 Verificação histórica em `21e9c4c`: 364 testes passaram em cada uma das cinco versões de Python acima. Ruff aprovou. Esses resultados descrevem a revisão anterior, não o escopo atual exclusivo de GNU/Linux.
 
+## Stage 5 · Etapa 5
+
+Debian 12 i386 CPU and boot-media review on 2026-12-12. The [Bookworm i386 hardware requirements](https://www.debian.org/releases/bookworm/i386/ch02s01.en.html) state that Debian 12 will not run on 586 (Pentium) or earlier processors, establishing an i686 (Pentium Pro) minimum. The [Bookworm installer requirements](https://www.debian.org/releases/bookworm/i386/ch03s04.en.html) recommend a Pentium 4 at 1 GHz for a desktop and assume swap, non-Live media and the text installer without a desktop. The catalog now records family 6 and generation i686 with the D12-cpu reference. A missing CPU family or generation remains inconclusive. Synthetic tests cover i686 candidates, 586 and earlier exclusions, unknown evidence, the Debian 13 fallback and missing catalog entries.
+
+Revisão de CPU e mídia de boot do Debian 12 i386 em 12/12/2026. Os [requisitos de hardware do Bookworm i386](https://www.debian.org/releases/bookworm/i386/ch02s01.en.html) informam que o Debian 12 não funciona em processadores 586 (Pentium) ou anteriores, estabelecendo o mínimo i686 (Pentium Pro). Os [requisitos do instalador Bookworm](https://www.debian.org/releases/bookworm/i386/ch03s04.en.html) recomendam Pentium 4 a 1 GHz para desktop e pressupõem swap, mídia não Live e instalador textual sem ambiente gráfico. O catálogo agora registra família 6 e geração i686 com a referência D12-cpu. Família ou geração ausente permanece inconclusiva. Testes sintéticos cobrem candidatos i686, exclusões de 586 e anteriores, evidência desconhecida, o fallback do Debian 13 e catálogo ausente.
+
+| CPython | pytest | Ruff |
+| --- | --- | --- |
+| 3.11.6 | 380 passed / passaram | lint and format passed / aprovados |
+
 ## Physical verification · Verificação física
 
 Fedora 45 (Core i7-3770): installation via pipx, local collection and assessment, compact and detailed views. Debian 13 (Positivo Motion): local collection, eMMC observations, assessment, saving and reopening by number. Active SMART queries remain unvalidated and disabled. The manual questionnaire on GNU/Linux still requires physical verification.

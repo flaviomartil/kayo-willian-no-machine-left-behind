@@ -92,14 +92,79 @@ def select_disk(storage, minimum):
     return target, "below", []
 
 
+def generation_rank(name):
+    value = name.casefold()
+    if any(k in value for k in ("x86-64", "x86_64", "amd64", "64-bit", "64 bit")):
+        return 7
+    if any(
+        k in value
+        for k in (
+            "686",
+            "pentium pro",
+            "pentium ii",
+            "pentium iii",
+            "pentium 4",
+            "core",
+        )
+    ):
+        return 6
+    if "586" in value or "pentium" in value:
+        return 5
+    if "486" in value:
+        return 4
+    if "386" in value:
+        return 3
+    return None
+
+
+def cpu_support(report, entry):
+    cpu = report["cpu"]
+    arch = value(cpu["architecture"])
+    capable = value(cpu["cpu_64bit_capable"])
+    minimum = entry.get("minimum_cpu") or {}
+    min_arch = minimum.get("architecture", "x86")
+    min_family = minimum.get("family", entry.get("minimum_cpu_family"))
+    min_generation = minimum.get("generation", entry.get("minimum_cpu_generation"))
+    if entry.get("requires_64bit") and capable is False:
+        return "not_recommended", "architecture", []
+    if arch is None:
+        return "unknown", None, ["cpu.architecture"]
+    if arch != min_arch:
+        return "not_recommended", "architecture", []
+    if entry.get("requires_64bit"):
+        if capable is None:
+            return "unknown", None, ["cpu.cpu_64bit_capable"]
+        return "candidate", None, []
+    if capable is True or (not min_family and not min_generation):
+        return "candidate", None, []
+    family = value(cpu["cpu_family"]) if cpu.get("cpu_family") else None
+    generation = value(cpu["cpu_generation"]) if cpu.get("cpu_generation") else None
+    i686 = value(cpu["cpu_i686_capable"]) if cpu.get("cpu_i686_capable") else None
+    if family is not None and min_family is not None:
+        if family >= min_family:
+            return "candidate", None, []
+        return "not_recommended", "debian12_cpu", []
+    if generation is not None and min_generation is not None:
+        rank = generation_rank(generation)
+        minimum_rank = generation_rank(min_generation)
+        if rank is not None and minimum_rank is not None:
+            if rank >= minimum_rank:
+                return "candidate", None, []
+            return "not_recommended", "debian12_cpu", []
+    if i686 is True:
+        return "candidate", None, []
+    if i686 is False:
+        return "not_recommended", "debian12_cpu", []
+    return "unknown", None, ["cpu.cpu_generation"]
+
+
 def decide(report, entry, mode, clock, alerts):
     cpu = report["cpu"]
     memory = report["memory"]
     firmware = report["firmware"]
-    arch = value(cpu["architecture"])
-    capable = value(cpu["cpu_64bit_capable"])
     requires_64bit = bool(entry.get("requires_64bit"))
-    blocked = arch not in (None, "x86") or (requires_64bit and capable is False)
+    cpu_verdict, cpu_key, cpu_missing = cpu_support(report, entry)
+    blocked = cpu_verdict == "not_recommended"
     missing = []
     checks = [
         "free_space",
@@ -116,10 +181,10 @@ def decide(report, entry, mode, clock, alerts):
     ):
         for field in fields:
             proof.append(evidence(group + "." + field, report[group][field]))
-    if arch is None:
-        missing.append("cpu.architecture")
-    if capable is None and requires_64bit:
-        missing.append("cpu.cpu_64bit_capable")
+    for field in ("cpu_family", "cpu_generation", "cpu_i686_capable"):
+        if cpu.get(field):
+            proof.append(evidence("cpu." + field, cpu[field]))
+    missing.extend(cpu_missing)
     width = firmware["uefi_bitness"]["value"]
     if width == 32:
         missing.append("firmware.uefi32_media")
@@ -182,7 +247,7 @@ def decide(report, entry, mode, clock, alerts):
     )
     if critical or blocked:
         verdict = "not_recommended"
-        key = "disk_failure" if critical else "architecture"
+        key = "disk_failure" if critical else (cpu_key or "architecture")
     elif missing:
         verdict = "not_evaluable"
         key = "inconclusive"
@@ -192,11 +257,14 @@ def decide(report, entry, mode, clock, alerts):
     else:
         verdict = "candidate"
         key = "candidate"
+    reference = entry["reference"]
+    if key == "debian12_cpu":
+        reference = entry.get("cpu_reference", reference)
     return dict(
         mode=mode,
         verdict=verdict,
         evidence=proof,
-        basis=basis(entry["reference"]),
+        basis=basis(reference),
         missing_facts=missing,
         checks=checks,
         finding_ids=[

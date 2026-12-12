@@ -2,6 +2,7 @@
   "D13-install": "https://www.debian.org/releases/trixie/amd64/ch03s04.en.html",
   "D13-arch": "https://www.debian.org/News/2025/20250809",
   "D12-install": "https://www.debian.org/releases/bookworm/i386/ch03s04.en.html",
+  "D12-cpu": "https://www.debian.org/releases/bookworm/i386/ch02s01.en.html",
   "D12-lts": "https://www.debian.org/News/2026/20260712",
   "antiX-images": "https://antixlinux.com/download/",
   "antiX-faq": "https://robin-antix.codeberg.page/antiX-FAQ/antiX26/",

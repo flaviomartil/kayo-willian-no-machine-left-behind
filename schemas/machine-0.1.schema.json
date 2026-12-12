@@ -349,6 +349,9 @@
         }
       ]
     },
+    "generation": {
+      "$ref": "#/$defs/text"
+    },
     "media": {
       "allOf": [
         {
@@ -769,6 +772,15 @@
           "$ref": "#/$defs/positive"
         },
         "virtualization_flag": {
+          "$ref": "#/$defs/boolean"
+        },
+        "cpu_family": {
+          "$ref": "#/$defs/positive"
+        },
+        "cpu_generation": {
+          "$ref": "#/$defs/generation"
+        },
+        "cpu_i686_capable": {
           "$ref": "#/$defs/boolean"
         }
       },
@@ -1890,6 +1902,33 @@
                     }
                   }
                 }
+              },
+              "cpu_family": {
+                "properties": {
+                  "source": {
+                    "not": {
+                      "const": "manual"
+                    }
+                  }
+                }
+              },
+              "cpu_generation": {
+                "properties": {
+                  "source": {
+                    "not": {
+                      "const": "manual"
+                    }
+                  }
+                }
+              },
+              "cpu_i686_capable": {
+                "properties": {
+                  "source": {
+                    "not": {
+                      "const": "manual"
+                    }
+                  }
+                }
               }
             }
           },
@@ -2485,6 +2524,33 @@
                 }
               },
               "virtualization_flag": {
+                "properties": {
+                  "source": {
+                    "not": {
+                      "const": "detected"
+                    }
+                  }
+                }
+              },
+              "cpu_family": {
+                "properties": {
+                  "source": {
+                    "not": {
+                      "const": "detected"
+                    }
+                  }
+                }
+              },
+              "cpu_generation": {
+                "properties": {
+                  "source": {
+                    "not": {
+                      "const": "detected"
+                    }
+                  }
+                }
+              },
+              "cpu_i686_capable": {
                 "properties": {
                   "source": {
                     "not": {
@@ -3296,6 +3362,27 @@
                 }
               },
               "virtualization_flag": {
+                "properties": {
+                  "value": {
+                    "const": null
+                  }
+                }
+              },
+              "cpu_family": {
+                "properties": {
+                  "value": {
+                    "const": null
+                  }
+                }
+              },
+              "cpu_generation": {
+                "properties": {
+                  "value": {
+                    "const": null
+                  }
+                }
+              },
+              "cpu_i686_capable": {
                 "properties": {
                   "value": {
                     "const": null

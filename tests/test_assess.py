@@ -130,9 +130,9 @@ def test_divergent(machine, usable, installed, expected):
         ("arm", True, "not_recommended", "not_recommended"),
         ("riscv", None, "not_recommended", "not_recommended"),
         ("other", True, "not_recommended", "not_recommended"),
-        ("x86", False, "not_recommended", "candidate"),
+        ("x86", False, "not_recommended", "not_evaluable"),
         (None, False, "not_recommended", "not_evaluable"),
-        ("x86", None, "not_evaluable", "candidate"),
+        ("x86", None, "not_evaluable", "not_evaluable"),
         (None, True, "not_evaluable", "not_evaluable"),
     ],
 )
@@ -142,6 +142,50 @@ def test_architecture(machine, arch, bits, expected, debian12):
     distributions = result(machine)["distributions"]
     assert [d["verdict"] for d in distributions[2:4]] == [debian12, debian12]
     assert all(d["verdict"] == "not_evaluable" for d in distributions[4:])
+
+
+@pytest.mark.parametrize(
+    "family,generation,i686,bits,debian12,reason",
+    [
+        (6, None, None, False, "candidate", None),
+        (6, "i686", None, None, "candidate", None),
+        (None, "i686", None, False, "candidate", None),
+        (None, None, True, False, "candidate", None),
+        (5, None, None, False, "not_recommended", "debian12_cpu"),
+        (None, "i586", None, False, "not_recommended", "debian12_cpu"),
+        (None, None, False, False, "not_recommended", "debian12_cpu"),
+        (None, None, None, False, "not_evaluable", "inconclusive"),
+        (None, None, None, None, "not_evaluable", "inconclusive"),
+    ],
+)
+def test_debian12_cpu_generation(
+    machine, family, generation, i686, bits, debian12, reason
+):
+    machine["cpu"].update(cpu_64bit_capable=manual(bits))
+    if family is not None:
+        machine["cpu"]["cpu_family"] = manual(family)
+    if generation is not None:
+        machine["cpu"]["cpu_generation"] = manual(generation)
+    if i686 is not None:
+        machine["cpu"]["cpu_i686_capable"] = manual(i686)
+    rows = {d["id"]: d for d in result(machine)["distributions"]}
+    for mode in ("desktop", "no_desktop"):
+        row = rows["debian12_" + mode]
+        assert row["verdict"] == debian12
+        if reason:
+            assert row["message_key"] == reason
+        if reason == "debian12_cpu":
+            assert row["basis"]["reference_id"] == "D12-cpu"
+        if debian12 == "not_evaluable":
+            assert "cpu.cpu_generation" in row["missing_facts"]
+    assert rows["debian13_desktop"]["verdict"] in ("not_recommended", "not_evaluable")
+    if reason == "debian12_cpu":
+        assessment = result(machine)
+        for lang in ("en", "pt-BR"):
+            text = render(
+                assessment, messages(lang), load_rules()["references"]
+            ).decode()
+            assert messages(lang)["debian12_cpu"] in text
 
 
 @pytest.mark.parametrize(
@@ -477,7 +521,11 @@ def test_catalog_missing(machine):
 
 def test_debian12_thresholds(machine):
     # Bookworm i386 table: desktop 1 GB/2 GB/10 GB, no desktop 256 MB/512 MB/4 GB.
-    machine["cpu"].update(cpu_64bit_capable=manual(False))
+    machine["cpu"].update(
+        cpu_64bit_capable=manual(False),
+        cpu_family=manual(6),
+        cpu_generation=manual("i686"),
+    )
     cases = [
         (2 * G, 10 * G, "candidate", "candidate"),
         (512 * M, 4 * G, "limited", "candidate"),
@@ -531,6 +579,8 @@ def test_catalog_integrity():
         assert entry["reference"] in rules["references"]
         if entry.get("architecture_reference"):
             assert entry["architecture_reference"] in rules["references"]
+        if entry.get("cpu_reference"):
+            assert entry["cpu_reference"] in rules["references"]
         date.fromisoformat(entry["verified_at"])
         if entry["support_end"]:
             assert date.fromisoformat(entry["support_end"]) > date.fromisoformat(
@@ -553,6 +603,19 @@ def test_catalog_integrity():
             assert amount(limits["disk"]) > 0
     assert by_id["debian13"]["requires_64bit"] is True
     assert by_id["debian12"]["requires_64bit"] is False
+    assert by_id["debian12"]["minimum_cpu"] == {
+        "architecture": "x86",
+        "family": 6,
+        "generation": "i686",
+    }
+    assert by_id["debian12"]["minimum_cpu_family"] == 6
+    assert by_id["debian12"]["minimum_cpu_generation"] == "i686"
+    assert by_id["debian12"]["cpu_reference"] in rules["references"]
+    assert by_id["debian12"]["boot_media"] == {
+        "live": False,
+        "swap": True,
+        "installer": {"desktop": "graphical", "no_desktop": "text"},
+    }
     assert by_id["debian12"]["support_end"] == "2028-06-30"
     assert by_id["debian12"]["requirements"] == {
         "desktop": {"minimum": "1 GB", "recommended": "2 GB", "disk": "10 GB"},

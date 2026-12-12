@@ -21,6 +21,19 @@
     "image": "i386",
     "active": true,
     "requires_64bit": false,
+    "minimum_cpu": {
+      "architecture": "x86",
+      "family": 6,
+      "generation": "i686"
+    },
+    "minimum_cpu_family": 6,
+    "minimum_cpu_generation": "i686",
+    "cpu_reference": "D12-cpu",
+    "boot_media": {
+      "live": false,
+      "swap": true,
+      "installer": {"desktop": "graphical", "no_desktop": "text"}
+    },
     "verified_at": "2026-12-11",
     "support_end": "2028-06-30",
     "reference": "D12-install",

@@ -488,6 +488,7 @@
             "architecture",
             "inconclusive",
             "debian12",
+            "debian12_cpu",
             "antix26",
             "void",
             "mx25"
@@ -616,6 +617,7 @@
             "architecture",
             "inconclusive",
             "debian12",
+            "debian12_cpu",
             "antix26",
             "void",
             "mx25"
