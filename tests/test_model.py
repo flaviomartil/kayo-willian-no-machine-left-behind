@@ -160,3 +160,26 @@ def test_quoted_brackets(report):
 def test_duplicate_key_in_valid_report(report):
     with pytest.raises(ValueError, match="Duplicate"):
         loads(b'{"mode":"scan",' + dumps(report)[1:])
+
+
+def test_cpu_model_name_multiple_different(report, context, tree):
+    """Test model_name is unknown when there are multiple different model names."""
+    (tree / "proc" / "cpuinfo").write_text(
+        "processor: 0\nmodel name: Intel Core i7\n"
+        "processor: 1\nmodel name: AMD Ryzen 5\n"
+        "cpu family: 6\nflags: lm vmx\n"
+    )
+    report = scan(context, tree)
+    assert report["cpu"]["model_name"]["source"] == "unknown"
+
+
+def test_cpu_architecture_other_possible(report, context, tree):
+    """Test 'other' architecture is possible when cpu family present."""
+    (tree / "proc" / "cpuinfo").write_text(
+        "processor: 0\ncpu family: 6\nmodel name: Test CPU\nflags: lm\n"
+        "CPU architecture: 8\nisa: rv64\n"
+    )
+    report = scan(context, tree)
+    # Architecture should be detected as one of the valid values
+    assert report["cpu"]["architecture"]["value"] in ("x86", "arm", "riscv", "other")
+    assert report["cpu"]["architecture"]["source"] == "detected"

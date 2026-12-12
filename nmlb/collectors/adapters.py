@@ -121,6 +121,13 @@ def link(reader, interface, code):
             entries = reader.entries(interface)
             if "wireless" in entries or "phy80211" in entries:
                 kind = detected("wifi", via)
+            # Also check interface name for wireless patterns
+            elif (
+                re.fullmatch(r"[a-z]\d+wlan\d+", interface.name)
+                or re.fullmatch(r"[a-z]\d+wwan\d+", interface.name)
+                or "wifi" in interface.name.lower()
+            ):
+                kind = detected("wifi", via)
             # ARPHRD_ETHER is also used by wireless devices. Names are user-controlled.
         except (OSError, ValueError) as error:
             if not kind["value"]:
