@@ -130,6 +130,28 @@ def test_cpu_family_zero(tree, context):
     assert report["cpu"]["cpu_i686_capable"] == detected(False, "proc:cpuinfo")
 
 
+def test_cpu_missing_flags(tree, context):
+    (tree / "proc/cpuinfo").write_text(
+        "processor: 0\ncpu family: 6\nmodel name: Synthetic CPU\n"
+    )
+    report = scan(context, tree)
+    # Family is observed, but without flags there is no capability evidence.
+    assert report["cpu"]["cpu_family"] == detected(6, "proc:cpuinfo")
+    assert report["cpu"]["cpu_generation"] == detected("i686", "proc:cpuinfo")
+    assert "cpu_i686_capable" not in report["cpu"]
+
+
+def test_cpu_cmov_absent(tree, context):
+    (tree / "proc/cpuinfo").write_text(
+        "processor: 0\ncpu family: 6\nmodel name: Synthetic CPU\nflags: cx8 fpu\n"
+    )
+    report = scan(context, tree)
+    # i686-class family but CMOV missing: confirmed not i686 capable.
+    assert report["cpu"]["cpu_family"] == detected(6, "proc:cpuinfo")
+    assert report["cpu"]["cpu_generation"] == detected("i686", "proc:cpuinfo")
+    assert report["cpu"]["cpu_i686_capable"] == detected(False, "proc:cpuinfo")
+
+
 def test_linked_input(tree, context):
     (tree / "proc/cpuinfo").rename(tree / "outside")
     (tree / "proc/cpuinfo").symlink_to(tree / "outside")

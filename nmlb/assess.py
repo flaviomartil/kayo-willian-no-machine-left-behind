@@ -147,19 +147,22 @@ def cpu_support(report, entry):
         if capable is None:
             return "unknown", None, ["cpu.cpu_64bit_capable"]
         return "candidate", None, []
-    # Non-64-bit image: collect every detected/manual signal about the CPU
-    # class. A 64-bit CPU exceeds an i686 minimum, but conflicting signals
-    # (e.g. x86-64 capable together with family 5) prove nothing. Without a
-    # catalog minimum, 32-bit eligibility cannot be established at all.
+    # Non-64-bit image: eligibility needs affirmative capability evidence
+    # (a 64-bit CPU, generation at/above the minimum, or an explicit i686
+    # capability flag). The observed cpu family is not capability proof: it
+    # only marks the CPU as consistent with the minimum, so family alone
+    # (and family combined with a below-minimum generation) stays
+    # inconclusive instead of silently eligible.
     family = value(cpu["cpu_family"]) if cpu.get("cpu_family") else None
     generation = value(cpu["cpu_generation"]) if cpu.get("cpu_generation") else None
     i686 = value(cpu["cpu_i686_capable"]) if cpu.get("cpu_i686_capable") else None
     minimum_rank = generation_rank(min_generation) if min_generation else None
     eligible = capable is True
     below = False
+    family_consistent = False
     if family is not None and min_family is not None:
         if family >= min_family:
-            eligible = True
+            family_consistent = True
         else:
             below = True
     if generation is not None and minimum_rank is not None:
@@ -177,6 +180,8 @@ def cpu_support(report, entry):
         else:
             below = True
     if eligible and below:
+        return "unknown", None, ["cpu.cpu_generation"]
+    if below and family_consistent:
         return "unknown", None, ["cpu.cpu_generation"]
     if below:
         key = "debian12_cpu" if entry.get("id") == "debian12" else "architecture"

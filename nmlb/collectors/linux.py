@@ -107,7 +107,18 @@ def cpu(reader):
                 else {5: "i586", 4: "i486"}.get(family, "i386")
             )
             put("cpu_generation", generation)
-            put("cpu_i686_capable", generation in ("i686", "x86-64"))
+            # cpu_i686_capable needs affirmative feature evidence: an x86-64 CPU
+            # implies i686 capability, and an i686-class CPU needs the CMOV
+            # flag. Family and generation are observations, not capability
+            # proof; missing or incomplete flags stay inconclusive (omitted).
+            cmov = all("cmov" in f for f in flags)
+            have_flags = any(flags)
+            if generation == "x86-64":
+                put("cpu_i686_capable", True)
+            elif generation == "i686" and cmov:
+                put("cpu_i686_capable", True)
+            elif have_flags:
+                put("cpu_i686_capable", False)
         if all("lm" in f for f in flags):
             put("cpu_64bit_capable", True)
         if all(f & {"vmx", "svm"} for f in flags):

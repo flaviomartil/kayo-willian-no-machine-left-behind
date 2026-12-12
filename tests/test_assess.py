@@ -147,7 +147,7 @@ def test_architecture(machine, arch, bits, expected, debian12):
 @pytest.mark.parametrize(
     "family,generation,i686,bits,debian12,reason",
     [
-        (6, None, None, False, "candidate", None),
+        (6, None, None, False, "not_evaluable", "inconclusive"),
         (6, "i686", None, None, "candidate", None),
         (None, "i686", None, False, "candidate", None),
         (None, None, True, False, "candidate", None),
@@ -277,6 +277,20 @@ def test_debian13_fallback_without_catalog_entry(machine):
     )
     rows = {d["id"]: d for d in r["distributions"]}
     assert rows["debian12_desktop"]["verdict"] == "candidate"
+
+
+def test_debian12_older_report_without_cpu_fields(machine):
+    # Pre-change 0.1 reports lack cpu_family/cpu_generation/cpu_i686_capable.
+    # Absent capability evidence must stay inconclusive, never silently eligible.
+    machine["cpu"].update(cpu_64bit_capable=manual(False))
+    for key in ("cpu_family", "cpu_generation", "cpu_i686_capable"):
+        machine["cpu"].pop(key, None)
+    rows = {d["id"]: d for d in result(machine)["distributions"]}
+    for mode in ("desktop", "no_desktop"):
+        row = rows["debian12_" + mode]
+        assert row["verdict"] == "not_evaluable"
+        assert row["message_key"] == "inconclusive"
+        assert "cpu.cpu_generation" in row["missing_facts"]
 
 
 @pytest.mark.parametrize(
