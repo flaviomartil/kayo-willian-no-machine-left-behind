@@ -90,7 +90,7 @@ def cpu(reader):
         if name and len(name) <= 256:
             put("model_name", name)
     else:
-        put("model_name", unknown("parse_error"))
+        result["model_name"] = unknown("parse_error")
     if all(re.fullmatch("[0-9]+", r.get("cpu family", "")) for r in records):
         put("architecture", "x86")
         flags = [set(r.get("flags", "").split()) for r in records]
@@ -104,6 +104,4 @@ def cpu(reader):
         put("architecture", "riscv")
         if all(r["isa"].startswith("rv64") for r in records):
             put("cpu_64bit_capable", True)
-    elif any(re.fullmatch("[0-9]+", r.get("cpu family", "")) for r in records):
-        put("architecture", "other")
     return result
