@@ -154,6 +154,7 @@
   "label_prompt": "Computer nickname (optional, up to 80 characters, no personal data):",
   "bad_answer": "Invalid answer. Please try again.",
   "cancelled": "Cancelled. No report saved.",
+  "save_retry": "Cannot save. Enter an alternate destination (path or - for stdout), R to review answers, or press Enter or type /q to stop without saving:",
   "intro": "Describe the target computer only. Leave out personal data and serial numbers.\nEnter or ? means I don't know. Type /q to cancel. Use numbers for choices.",
   "review": "Review your answers",
   "confirm": "Question number to correct, S to save, A to save and assess, /q to cancel:",

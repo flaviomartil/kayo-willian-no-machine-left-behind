@@ -87,7 +87,9 @@ class Form:
         options = parts[1:]
         prompt_text = header
         if index is not None:
-            prompt_text = self.msg["disk_number"].format(number=index + 1) + " · " + prompt_text
+            prompt_text = (
+                self.msg["disk_number"].format(number=index + 1) + " · " + prompt_text
+            )
         for i, unit in enumerate(options, 1):
             prompt_text += f"  {i}) {unit}"
         while True:
@@ -259,8 +261,8 @@ class Form:
                 print(self.msg["bad_answer"], file=sys.stderr)
 
 
-def questionnaire(msg, name):
-    sections, evaluate = Form(msg).review()
+def questionnaire(msg, name, form=None, *, ask_name=True):
+    sections, evaluate = (form or Form(msg)).review()
     report = dict(
         sections,
         schema_version="0.1",
@@ -275,7 +277,8 @@ def questionnaire(msg, name):
             "excluded": FIELDS["privacy"]["properties"]["excluded"]["const"].copy(),
         },
     )
-    name = name or ask_label(msg)
+    if ask_name:
+        name = name or ask_label(msg)
     if name:
         report["label"] = name
     return report, evaluate

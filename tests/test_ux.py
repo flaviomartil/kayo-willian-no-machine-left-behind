@@ -60,6 +60,23 @@ def test_keyboard(terminal, private, tree, context, monkeypatch):
     assert len(list((private / "NMLB/reports").glob("nmlb-report-*.json"))) == 1
 
 
+def test_menu_slash_q_exits(terminal, monkeypatch):
+    choices = iter(["/q"])
+    monkeypatch.setattr("builtins.input", lambda prompt: next(choices))
+    assert cli.main([]) == 0
+    out, err = terminal.readouterr()
+    assert cli.messages("en")["menu"] in out
+
+
+def test_menu_language_slash_q_goes_back(terminal, monkeypatch):
+    choices = iter(["5", "/q", "6"])
+    monkeypatch.setattr("builtins.input", lambda prompt: next(choices))
+    assert cli.main([]) == 0
+    out, err = terminal.readouterr()
+    assert cli.messages("en")["bad_answer"] not in err
+    assert out.count(cli.messages("en")["menu"]) == 2
+
+
 @pytest.mark.parametrize("exception,status", [(KeyboardInterrupt, 130), (EOFError, 0)])
 def test_exit(terminal, monkeypatch, exception, status):
     def stop(prompt):

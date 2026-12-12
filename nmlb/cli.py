@@ -14,7 +14,7 @@ from .assessment import (
     validate_previous,
 )
 from .io import publish, read_report
-from .manual import Cancelled, ask_label, label, questionnaire
+from .manual import Cancelled, Form, ask_label, label, questionnaire
 from .model import dumps, walk_facts
 from .report_text import render, validate_text
 from .reports import browse, store
@@ -150,7 +150,7 @@ def menu(options, msg, warn, root, context):
             option = input("1 English   2 Português (Brasil) > ").strip()
             if option in ("1", "2"):
                 msg.update(messages("en" if option == "1" else "pt-BR"))
-            elif option:
+            elif option and option.casefold() != "/q":
                 warn("bad_answer")
             continue
         command = {"1": "check", "2": "manual", "3": "scan", "4": "assess"}.get(answer)
@@ -194,19 +194,49 @@ def has_hardware(report):
     )
 
 
+def assess_manual(args, msg, warn, data):
+    view = parse(["assess"])
+    view.verbose = args.verbose
+    view.no_color = args.no_color
+    return run_assessment(view, msg, warn, data, to_stderr=args.output == "-")
+
+
 def execute(args, msg, warn, root, context):
     if args.command == "assess":
         return run_assessment(args, msg, warn)
     if args.command == "manual":
-        report, evaluate = questionnaire(msg, args.label)
-        data = dumps(report)
-        status = save_machine(args, msg, warn, report, data)
-        if evaluate:
-            view = parse(["assess"])
-            view.verbose = args.verbose
-            view.no_color = args.no_color
-            return run_assessment(view, msg, warn, data, to_stderr=args.output == "-")
-        return status
+        form = Form(msg)
+        name = args.label
+        ask_name = True
+        while True:
+            report, evaluate = questionnaire(msg, name, form, ask_name=ask_name)
+            ask_name = False
+            name = report.get("label")
+            data = dumps(report)
+            status = save_machine(args, msg, warn, report, data)
+            if not status:
+                if evaluate:
+                    return assess_manual(args, msg, warn, data)
+                return 0
+            # Saving failed: keep the form/report for correction at review
+            # or for an alternate destination. Giving up preserves status 5;
+            # an assessment is only shown after a successful save.
+            while True:
+                try:
+                    choice = input(msg["save_retry"] + " ").strip()
+                except (EOFError, StopIteration):
+                    return status
+                lowered = choice.casefold()
+                if lowered in ("", "/q", "q"):
+                    return status
+                if lowered == "r":
+                    break
+                args.output = choice
+                status = save_machine(args, msg, warn, report, data)
+                if not status:
+                    if evaluate:
+                        return assess_manual(args, msg, warn, data)
+                    return 0
     report = scan(context or Context.local(root, os.environ), root)
     if args.command == "scan" and args.label is not None:
         report["label"] = args.label

@@ -198,9 +198,17 @@ def test_capacity_bad_unit_then_valid(monkeypatch):
 def test_capacity_cancel_unit_selection(monkeypatch):
     msg = cli.messages("en")
     form = Form(msg)
-    monkeypatch.setattr("builtins.input", lambda prompt: "/q")
+    # Bare number first, then /q at the unit-selection prompt.
+    choices = iter(["4096", "/q"])
+    monkeypatch.setattr("builtins.input", lambda prompt: next(choices))
     with pytest.raises(Cancelled):
         form.ask("installed", capacity)
+    # Same for an indexed disk capacity.
+    form = Form(msg)
+    choices = iter(["32", "/q"])
+    monkeypatch.setattr("builtins.input", lambda prompt: next(choices))
+    with pytest.raises(Cancelled):
+        form.ask("size", capacity, index=0)
 
 
 def configure(home, path):
@@ -363,15 +371,68 @@ def test_manual_bare_capacity_with_unit(monkeypatch, capsys, home):
     assert r["label"] == "Lab"
 
 
-def test_manual_retains_answers_when_save_fails(monkeypatch, capsys, home):
+def test_manual_save_failure_gives_up_with_status_5(monkeypatch, capsys, home):
     def fail_save(args, msg, warn, report, data):
         return 5
 
     monkeypatch.setattr(cli, "save_machine", fail_save)
-    answers(monkeypatch, FULL + ["a", "Retain"])
+    answers(monkeypatch, FULL + ["a", "Retain", "/q"])
+    assert cli.main(["--lang", "en", "manual"], context=LINUX) == 5
+    out, err = capsys.readouterr()
+    # No assessment is shown, and no successful exit is reported, on failure.
+    assert cli.messages("en")["uses"] not in out + err
+    assert not list(home.iterdir())
+
+
+def test_manual_save_failure_retries_alternate_destination(monkeypatch, capsys, home):
+    seen = []
+
+    def flaky_save(args, msg, warn, report, data):
+        seen.append((args.output, loads(data)))
+        return 5 if len(seen) == 1 else 0
+
+    monkeypatch.setattr(cli, "save_machine", flaky_save)
+    answers(monkeypatch, FULL + ["a", "Retain", "-"])
     assert cli.main(["--lang", "en", "manual"], context=LINUX) == 0
     out, err = capsys.readouterr()
-    assert cli.messages("en")["uses"] in out
+    assert [output for output, _ in seen] == [None, "-"]
+    # The same answers are reused for the alternate destination.
+    assert seen[0][1]["label"] == seen[1][1]["label"] == "Retain"
+    assert seen[1][1]["cpu"]["model_name"]["value"] == "Synthetic CPU"
+    # Assessment is shown (on stderr for stdout output) after the retry saves.
+    assert cli.messages("en")["uses"] in err
+
+
+def test_manual_save_failure_review_keeps_other_answers(monkeypatch, capsys, home):
+    seen = []
+
+    def flaky_save(args, msg, warn, report, data):
+        seen.append(loads(data))
+        return 5 if len(seen) == 1 else 0
+
+    monkeypatch.setattr(cli, "save_machine", flaky_save)
+    # Save fails, choose R to review, correct answer 1 (vendor), then save.
+    answers(
+        monkeypatch,
+        FULL + ["s", "Retain", "r", "1", "CorrectedVendor", "s"],
+    )
+    assert cli.main(["--lang", "en", "manual"], context=LINUX) == 0
+    capsys.readouterr()
+    assert len(seen) == 2
+    assert seen[1]["machine"]["vendor"]["value"] == "CorrectedVendor"
+    assert seen[0]["machine"]["vendor"]["value"] == "Example"
+    assert seen[1]["cpu"]["model_name"]["value"] == "Synthetic CPU"
+    assert seen[1]["label"] == "Retain"
+
+
+def test_manual_assess_verbose_shows_technical_details(monkeypatch, capsys, home):
+    answers(monkeypatch, FULL + ["a", "Tech"])
+    assert (
+        cli.main(["--lang", "en", "manual", "-o", "-", "--verbose"], context=LINUX) == 0
+    )
+    out, err = capsys.readouterr()
+    assert loads(out.encode())["label"] == "Tech"
+    assert "SHA-256" in err
 
 
 def test_browse_quit_returns_none(home, report, monkeypatch):
@@ -387,3 +448,14 @@ def test_browse_import_quit_returns_none(home, report, monkeypatch):
     choices = iter(["i", "/q"])
     monkeypatch.setattr("builtins.input", lambda prompt: next(choices))
     assert reports.browse(cli.messages("en"), lambda k: None) is None
+
+
+def test_browse_import_empty_goes_back_to_list(home, report, monkeypatch):
+    folder = reports.library(True)
+    (folder / "machine.json").write_bytes(dumps(report))
+    # Enter at the path prompt goes back to the report prompt (#9), then /q exits.
+    choices = iter(["i", "", "/q"])
+    monkeypatch.setattr("builtins.input", lambda prompt: next(choices))
+    warnings = []
+    assert reports.browse(cli.messages("en"), warnings.append) is None
+    assert warnings == []

@@ -154,6 +154,7 @@
   "label_prompt": "Apelido do computador (opcional, até 80 caracteres, sem dados pessoais):",
   "bad_answer": "Resposta inválida. Tente novamente.",
   "cancelled": "Operação cancelada. Nenhum relatório salvo.",
+  "save_retry": "Não foi possível salvar. Digite um destino alternativo (caminho ou - para a saída padrão), R para revisar as respostas ou pressione Enter ou digite /q para parar sem salvar:",
   "intro": "Descreva apenas o computador que deseja avaliar. Evite dados pessoais e números de série.\nEnter ou ? significa Não sei. Digite /q para cancelar. Escolha opções pelo número.",
   "review": "Revise suas respostas",
   "confirm": "Número para corrigir, S para salvar, A para salvar e avaliar, /q para cancelar:",
