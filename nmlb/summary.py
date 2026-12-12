@@ -77,9 +77,11 @@ def hardware(machine, msg):
             lines.append(f"{msg[key]} · {text}")
 
     identity = machine["machine"]
+    alias = safe_name(machine.get("label"))
+    if alias:
+        add("nickname", alias)
     add(
         "computer",
-        safe_name(machine.get("label")),
         safe_name(identity["vendor"]["value"]),
         safe_name(identity["model"]["value"]),
     )

@@ -284,12 +284,16 @@ def test_protect_manual_output(home, monkeypatch):
         assert path.read_text() == "unrelated"
 
 
-def test_library_changed_after_display(home, report, monkeypatch):
+def test_library_changed_after_display(home, report, monkeypatch, capsys):
     folder = reports.library(True)
     path = folder / "machine.json"
     path.write_bytes(dumps(report))
+    calls = []
 
-    def replace(prompt):
+    def replace(prompt=""):
+        calls.append(prompt)
+        if len(calls) > 1:
+            return ""
         path.rename(folder / "previous.json")
         path.write_bytes(dumps(dict(report, label="Other")))
         return "1"
@@ -298,3 +302,5 @@ def test_library_changed_after_display(home, report, monkeypatch):
     warnings = []
     assert reports.browse(cli.messages("en"), warnings.append) is None
     assert warnings == ["invalid"]
+    out = capsys.readouterr().out
+    assert "2  Other" in out

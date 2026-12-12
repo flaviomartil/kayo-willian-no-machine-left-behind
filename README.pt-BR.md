@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/nmlb-banner.png" width="256" alt="NMLB: computador antigo com Tux, símbolo de energia e ferramentas em amarelo, preto e vermelho">
+<img src="assets/nmlb-banner.png" width="100%" alt="NMLB: computador antigo com Tux, símbolo de energia e ferramentas em amarelo, preto e vermelho">
 
 # NO MACHINE LEFT BEHIND
 
@@ -30,7 +30,7 @@ pipx install .
 nmlb
 ```
 
-[Instalação e uso](docs/pt-BR/usage.md) · [Coleta de hardware](docs/pt-BR/scan.md) · [Avaliação](docs/pt-BR/assess.md) · [Entrada manual](docs/pt-BR/manual.md) · [Verificação](docs/verification.md)
+[Instalação e uso](docs/pt-BR/usage.md) · [Coleta de hardware](docs/pt-BR/scan.md) · [Avaliação](docs/pt-BR/assess.md) · [Entrada manual](docs/pt-BR/manual.md) · [Procedimentos de recuperação](docs/pt-BR/recovery.md) · [Verificação](docs/verification.md)
 
 ## Inspirações
 

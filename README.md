@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/nmlb-banner.png" width="256" alt="NMLB: a vintage computer with Tux, power symbol and repair tools in yellow, black and red">
+<img src="assets/nmlb-banner.png" width="100%" alt="NMLB: a vintage computer with Tux, power symbol and repair tools in yellow, black and red">
 
 # NO MACHINE LEFT BEHIND
 
@@ -30,7 +30,7 @@ pipx install .
 nmlb
 ```
 
-[Installation and hardware collection](docs/en/scan.md) · [Assessment](docs/en/assess.md) · [Manual input](docs/en/manual.md) · [Verification](docs/verification.md)
+[Installation and hardware collection](docs/en/scan.md) · [Assessment](docs/en/assess.md) · [Manual input](docs/en/manual.md) · [Recovery workflows](docs/en/recovery.md) · [Verification](docs/verification.md)
 
 ## Inspiration
 
