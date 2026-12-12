@@ -36,6 +36,8 @@ Execute `nmlb`, digite **1** e pressione **Enter**. O resumo mostra processador,
 
 Os relatórios de hardware ficam na pasta Documentos configurada, em `NMLB/reports`. Se ela estiver indisponível, o destino será `~/NMLB/reports`. Revise os relatórios antes de compartilhar.
 
+Para consultar as opções de um comando sem executá-lo, use `--help`. Por exemplo, `nmlb --lang pt-BR scan --help` mostra as opções de coleta em português.
+
 Se a entrada ou a saída estiver redirecionada, `nmlb` sozinho exibe a ajuda. Para uma verificação direta sem salvar relatórios, use `nmlb check`.
 
 ```sh

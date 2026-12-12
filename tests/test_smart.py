@@ -110,7 +110,32 @@ def reader(tmp_path):
 def test_distribution_disabled(reader):
     reader.executor = lambda *a: pytest.fail("Active query")
     assert smart.ACTIVE_SMART is False
+    # ACTIVE_SMART is an internal gate, not user authorization.
+    assert "require explicit authorization via ACTIVE_SMART" not in (
+        smart.__doc__ or ""
+    )
     assert smart.query(reader, "sda", True)["smart_overall"] == unknown("unsupported")
+    # Eligibility and device-name gates also hold in the shipped (disabled)
+    # configuration, without ever invoking the executor.
+    assert smart.query(reader, "sda", False)["smart_overall"] == unknown("unsupported")
+    assert smart.query(reader, "nvme0n1", True)["smart_overall"] == unknown(
+        "unsupported"
+    )
+
+
+def test_disabled_non_root_and_execute(reader, context, monkeypatch):
+    reader.root = Path("/")
+    reader.executor = lambda *a: pytest.fail("Active query while disabled")
+    monkeypatch.setattr(
+        smart, "_capture", lambda *a: pytest.fail("capture while disabled")
+    )
+    # Permission gate: a non-root context is denied before any query.
+    reader.context = context
+    assert smart.query(reader, "sda", True)["smart_overall"] == unknown(
+        "permission_denied"
+    )
+    with pytest.raises(PermissionError):
+        smart.execute(reader, "sda", "8:0")
 
 
 def test_scope(reader, monkeypatch, context):
