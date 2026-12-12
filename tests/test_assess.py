@@ -509,3 +509,71 @@ def test_compact_warnings(scanned, lang):
     for days, key in [(181, "stale"), (-1, "untrusted")]:
         r = result(scanned, NOW + timedelta(days=days))
         assert msg["short_" + key] in summary(scanned, r, msg, {}).decode()
+
+
+@pytest.mark.parametrize("lang", ["en", "pt-BR"])
+def test_practical_reuse_recommendations(scanned, lang):
+    from nmlb.summary import summary
+
+    msg = messages(lang)
+    r = result(scanned)
+    compact = summary(scanned, r, msg, {}).decode()
+    verbose = render(r, msg, load_rules()["references"]).decode()
+    compact_flat = " ".join(compact.split())
+    reuse_keys = (
+        "reuse_workloads",
+        "reuse_limits",
+        "reuse_outcomes",
+        "reuse_documented",
+        "reuse_heuristic",
+        "reuse_physical",
+    )
+    for key in reuse_keys:
+        assert msg[key] in compact_flat
+        assert msg[key] in verbose
+    for key in (
+        "free_space",
+        "swap",
+        "non_live",
+        "drivers",
+        "connectivity",
+        "workload",
+        "network_driver",
+    ):
+        assert msg[key] in verbose
+    phrases = {
+        "en": (
+            "basic desktop tasks",
+            "file sharing",
+            "small home labs",
+            "storage",
+            "network",
+            "memory",
+            "driver",
+            "candidate",
+            "limited",
+            "not_evaluable",
+            "Documented requirements",
+            "Heuristics",
+            "Physical tests",
+            "no performance promise",
+        ),
+        "pt-BR": (
+            "tarefas básicas de desktop",
+            "compartilhamento de arquivos",
+            "pequenos homelabs",
+            "armazenamento",
+            "rede",
+            "memória",
+            "drivers",
+            "candidate",
+            "limited",
+            "not_evaluable",
+            "Requisitos documentados",
+            "Heurísticas",
+            "Testes físicos",
+            "não há promessa de desempenho",
+        ),
+    }[lang]
+    for phrase in phrases:
+        assert phrase.lower() in compact_flat.lower()

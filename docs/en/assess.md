@@ -39,6 +39,38 @@ Usable RAM takes precedence. Below minimum, a missing or sufficient installed am
 
 The target is the largest eligible non-removable physical device of known size, with ascending local ID as the tie-breaker. Sizes are never summed. For scans and [manual reports](manual.md), the comparison requires evidence of a native ATA, NVMe, MMC or SD interface. Suspected virtual disks and uncertain origins cannot establish capacity. An incomplete inventory or unknown size or removability blocks a negative conclusion when it could change the result. A confirmed adequate disk can still qualify. Local IDs refer only to this input.
 
+## Practical reuse recommendations
+
+### Useful workloads
+
+- **Basic desktop tasks.** `light_desktop` can screen a machine for editing text, reading PDFs, browsing, media, photos or other lightweight desktop use. Check drivers, memory headroom, storage, boot, peripherals and the real workload before relying on it.
+- **File sharing.** `light_server` can screen a machine for sharing files on a local network. Check disk capacity and health, free space, network link and drivers, permissions, sharing service, memory and any real transfer test; candidate capacity alone does not make sharing work.
+- **Small home labs.** `light_server`, sometimes `light_desktop`, can be tried for small lab experiments, test services, backups, printing, monitoring or network sharing. Check what each service requires; a verdict for this Debian profile is not a guarantee for another distribution, container, virtualization stack or workload.
+
+These are possible uses, not performance or reliability promises. Match workloads to verified requirements rather than promised speed.
+
+### Consider storage, network, memory and driver limitations
+
+- **Storage.** Raw capacity of one eligible disk is compared; it is not free space, usable space after backups, or a storage requirement for the workload itself. Check free space, disk health, removability, interface, target selection, inventory, backup needs and any minimum imposed by the actual workload.
+- **Network.** A driver being bound or Wi-Fi/Ethernet being present does not prove link quality, speed, addressing, permissions, firewall rules or a required service. Check `network_driver`, `unbound`, pending checks, actual connectivity and any workload-specific test.
+- **Memory.** Check installed versus usable RAM, `minimum`, `recommended`, `limited`, `usable_ram`, `ram_*` results, other reservations and suitable swap. A `limited` result can mean known RAM or disk shortfall; `not_evaluable` can mean memory facts are missing or inconsistent.
+- **Drivers.** Check storage, network, graphics, firmware, peripherals and other kernel drivers on the intended kernel. A driver missing on one kernel may exist on another, and bound drivers do not prove full compatibility.
+
+### Reading candidate, limited and inconclusive outcomes
+
+1. `candidate` means the documented nominal-capacity comparison passed. It is not proof of performance, reliability, physical safety, full hardware support or successful real-world use. Check `checks`, `missing_facts`, findings, documented conditions and physical tests.
+2. `limited` means a known shortfall in RAM or disk capacity, including RAM between minimum and recommended. Read `params.ram`, `params.disk`, `requirements`, `missing_facts` and `checks`; consider workloads that fit, or verify whether other hardware can be added. It does not mean all use is impossible.
+3. `not_evaluable` renders as Inconclusive. Required facts, consistent measurements or current references are missing, or blocking evidence prevents a conclusion. Check `missing_facts`, `checks`, findings, `inconclusive`, evidence and catalog status; inconclusive does not mean incompatible, unsafe or definitely unusable.
+4. `not_recommended` marks a known blocker for this image, such as incompatible CPU or explicit target-disk SMART failure. Back up data and evaluate other options separately.
+
+### Documented requirements, heuristics and physical tests
+
+1. **Documented requirements.** Requirements marked `documented` come from the linked source, such as the Debian 13 amd64 installer's stated RAM, disk, swap, non-Live and text-installer conditions for `no_desktop`, supported image and architecture. The table above reproduces the currently bundled comparison. Check current upstream documentation because thresholds can change. `tool_semantics` explains tool output meaning, not extra hardware evidence.
+2. **Heuristics.** `heuristic` items and NMLB's local rules are conservative screening. Disk choice, capacity checks, verdicts, workload suggestions and generated examples are local heuristics, not vendor certification, benchmarks or measurements. A `candidate` still depends on documented requirements being sufficient for the actual reuse.
+3. **Physical tests.** Remaining `checks` are operational checks to run on the machine; NMLB does not perform them all. Test boot, installation, drivers, storage, network, memory stability, peripherals, backups/recovery and real workloads. Check output on the intended kernel, distribution and workload. Physical tests are separate from documented thresholds and heuristic verdicts.
+
+**No performance promise.** Candidate and limited outcomes concern nominal capacity only. Performance, reliability, physical safety, compatibility, security, energy use and useful speed for a workload remain unverified unless separately tested; no performance result is implied.
+
 ## Health and uncertainty
 
 - eMMC lifetime A and B are independent. Codes 0x01 through 0x0A indicate estimated consumption from (code − 1) × 10% to code × 10%. Code 0x0B exceeds maximum estimated life. Pre-EOL 0x01 means normal, 0x02 warning and 0x03 urgent. Other values, including zero, have no interpretation. Warnings call for backup. No code predicts failure time.

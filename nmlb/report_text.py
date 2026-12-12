@@ -33,6 +33,12 @@ def render(report, msg, references, hardware=()):
         "SHA-256 " + report["input"]["sha256"],
         msg["limits"],
         msg["units"],
+        msg["reuse_workloads"],
+        msg["reuse_limits"],
+        msg["reuse_outcomes"],
+        msg["reuse_documented"],
+        msg["reuse_heuristic"],
+        msg["reuse_physical"],
     ]
     for group in ("findings", "profiles", "distributions"):
         lines.extend(["", msg[group].upper()])

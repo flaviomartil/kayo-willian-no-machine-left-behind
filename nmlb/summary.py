@@ -246,6 +246,15 @@ def summary(machine, report, msg, colors, width=80):
         line(profile_line(profile, msg))
         if profile["verdict"] == "candidate":
             line(msg["example_" + profile["id"]], "    ")
+    for key in (
+        "reuse_workloads",
+        "reuse_limits",
+        "reuse_outcomes",
+        "reuse_documented",
+        "reuse_heuristic",
+        "reuse_physical",
+    ):
+        line(msg[key], "- ")
     section("choices")
     choices = {}
     for item in report["distributions"]:
