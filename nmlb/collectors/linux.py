@@ -89,6 +89,8 @@ def cpu(reader):
         name = names.pop()
         if name and len(name) <= 256:
             put("model_name", name)
+    else:
+        result["model_name"] = unknown("parse_error")
     if all(re.fullmatch("[0-9]+", r.get("cpu family", "")) for r in records):
         put("architecture", "x86")
         flags = [set(r.get("flags", "").split()) for r in records]

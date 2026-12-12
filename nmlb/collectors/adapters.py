@@ -121,7 +121,8 @@ def link(reader, interface, code):
             entries = reader.entries(interface)
             if "wireless" in entries or "phy80211" in entries:
                 kind = detected("wifi", via)
-            # ARPHRD_ETHER is also used by wireless devices. Names are user-controlled.
+            # ARPHRD_ETHER is also used by wireless devices. Names are user-controlled
+            # and WWAN is not Wi-Fi, so never classify by interface name.
         except (OSError, ValueError) as error:
             if not kind["value"]:
                 kind = unknown(failure(error))

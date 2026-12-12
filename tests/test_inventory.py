@@ -535,6 +535,36 @@ def test_network_name_is_not_evidence(tree, context):
     assert r["network"]["ethernet_present"]["value"] is None
 
 
+@pytest.mark.parametrize("name", ["wlan0", "wwan0", "wifi0", "x1wlan0", "x1wwan0"])
+def test_misleading_network_name_is_not_wifi(tree, context, name):
+    """User-controlled names (incl. WWAN, which is not Wi-Fi) are not evidence."""
+    parent = put(tree / "sys/devices/usb1/1-1/1-1:1.0")
+    interface = put(parent / f"net/{name}", type=1)
+    link(interface / "device", parent)
+    link(tree / f"sys/class/net/{name}", interface)
+    r = scan(context, tree)
+    check(r)
+    (adapter,) = r["network"]["adapters"]
+    assert adapter["kind"] == unknown()
+    assert r["network"]["wifi_present"] == unknown()
+    assert r["network"]["ethernet_present"] == unknown()
+
+
+@pytest.mark.parametrize("marker", ["wireless", "phy80211"])
+def test_wireless_marker_is_wifi_regardless_of_name(tree, context, marker):
+    """Actual sysfs wireless markers classify as Wi-Fi even for an eth-like name."""
+    parent = put(tree / "sys/devices/usb1/1-1/1-1:1.0")
+    interface = put(parent / "net/eth0", type=1)
+    put(interface / marker)
+    link(interface / "device", parent)
+    link(tree / "sys/class/net/eth0", interface)
+    r = scan(context, tree)
+    check(r)
+    (adapter,) = r["network"]["adapters"]
+    assert adapter["kind"] == detected("wifi", "sysfs:network")
+    assert r["network"]["wifi_present"] == detected(True, "sysfs:network")
+
+
 def test_virtual_topology(tree, context):
     device(tree, "nvme0n1", "virtual/nvme", 100000000)
     r = scan(context, tree)

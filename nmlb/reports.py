@@ -167,12 +167,14 @@ def browse(msg, warn):
             print(msg["invalid_skipped"].format(count=skipped))
         while True:
             choice = input(msg["open_prompt"] + " ").strip().lower()
-            if not choice:
+            if not choice or choice == "/q":
                 return None
             if choice == "i":
                 path = input(msg["path_prompt"] + " ").strip()
                 if not path:
                     continue
+                if path.casefold() == "/q":
+                    return None
                 if path == "-":
                     warn("invalid")
                     continue

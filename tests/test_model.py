@@ -160,3 +160,56 @@ def test_quoted_brackets(report):
 def test_duplicate_key_in_valid_report(report):
     with pytest.raises(ValueError, match="Duplicate"):
         loads(b'{"mode":"scan",' + dumps(report)[1:])
+
+
+def test_cpu_model_name_multiple_different(context, tree):
+    """Differing model names in separated records are exactly unknown parse_error."""
+    (tree / "proc" / "cpuinfo").write_text(
+        "processor: 0\nmodel name: Intel Core i7\ncpu family: 6\nflags: lm vmx\n"
+        "\n"
+        "processor: 1\nmodel name: AMD Ryzen 5\ncpu family: 6\nflags: lm vmx\n"
+    )
+    report = scan(context, tree)
+    assert report["cpu"]["model_name"] == unknown("parse_error")
+    assert report["cpu"]["architecture"] == detected("x86", "proc:cpuinfo")
+    validate(report)
+
+
+def test_cpu_model_name_incomplete_record(context, tree):
+    """A separated record missing model name makes model_name exactly unknown."""
+    (tree / "proc" / "cpuinfo").write_text(
+        "processor: 0\nmodel name: Synthetic CPU\ncpu family: 6\nflags: lm vmx\n"
+        "\n"
+        "processor: 1\ncpu family: 6\nflags: lm vmx\n"
+    )
+    report = scan(context, tree)
+    assert report["cpu"]["model_name"] == unknown("parse_error")
+    assert report["cpu"]["architecture"] == detected("x86", "proc:cpuinfo")
+    validate(report)
+
+
+def test_cpu_architecture_partial_family_remains_unknown(context, tree):
+    """Only one record with cpu family is not evidence for an architecture."""
+    (tree / "proc" / "cpuinfo").write_text(
+        "processor: 0\ncpu family: 6\nmodel name: Synthetic CPU\nflags: lm vmx\n"
+        "\n"
+        "processor: 1\nmodel name: Synthetic CPU\nflags: lm vmx\n"
+    )
+    report = scan(context, tree)
+    assert report["cpu"]["model_name"] == detected("Synthetic CPU", "proc:cpuinfo")
+    assert report["cpu"]["architecture"] == unknown()
+    assert report["cpu"]["cpu_64bit_capable"] == unknown()
+    validate(report)
+
+
+def test_cpu_architecture_mixed_records_remain_unknown(context, tree):
+    """Mixed x86/ARM markers across separated records remain unknown, not 'other'."""
+    (tree / "proc" / "cpuinfo").write_text(
+        "processor: 0\ncpu family: 6\nmodel name: Synthetic CPU\nflags: lm vmx\n"
+        "\n"
+        "processor: 1\nCPU architecture: 8\nmodel name: Synthetic CPU\n"
+    )
+    report = scan(context, tree)
+    assert report["cpu"]["model_name"] == detected("Synthetic CPU", "proc:cpuinfo")
+    assert report["cpu"]["architecture"] == unknown()
+    validate(report)
