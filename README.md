@@ -30,7 +30,7 @@ pipx install .
 nmlb
 ```
 
-[Installation and hardware collection](docs/en/scan.md) · [Assessment](docs/en/assess.md) · [Manual input](docs/en/manual.md) · [Verification](docs/verification.md)
+[Installation and hardware collection](docs/en/scan.md) · [Assessment](docs/en/assess.md) · [Manual input](docs/en/manual.md) · [Recovery workflows](docs/en/recovery.md) · [Verification](docs/verification.md)
 
 ## Inspiration
 

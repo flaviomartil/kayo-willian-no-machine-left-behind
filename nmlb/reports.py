@@ -2,6 +2,8 @@
 
 import os
 import re
+import textwrap
+from datetime import datetime
 from pathlib import Path
 
 from .io import directory, inspect, publish, read_report
@@ -67,6 +69,49 @@ def library(create=False):
     return folder
 
 
+def display_folder(folder):
+    """Show a library path relative to home when possible, without the user name."""
+    try:
+        relative = folder.relative_to(Path.home())
+    except ValueError:
+        return clean(str(folder))
+    path = "~" if str(relative) == "." else "~/" + relative.as_posix()
+    return clean(path)
+
+
+def readable_date(value):
+    try:
+        parsed = datetime.strptime(value, "%Y-%m-%dT%H:%M:%SZ")
+    except (TypeError, ValueError):
+        return " ".join(clean(str(value)).split())
+    return parsed.strftime("%Y-%m-%d %H:%M UTC")
+
+
+def _text(fact):
+    return textwrap.shorten(
+        " ".join(clean(str(fact.get("value") or "")).split()),
+        width=64,
+        placeholder="…",
+    )
+
+
+def entry_label(machine, msg):
+    """Keep the user nickname separate from the detected manufacturer and model."""
+    alias = " ".join(clean(machine.get("label", "")).split())
+    identity = " ".join(
+        filter(
+            None,
+            (
+                _text(machine["machine"]["vendor"]),
+                _text(machine["machine"]["model"]),
+            ),
+        )
+    )
+    if alias and identity:
+        return f"{alias} - {identity}"
+    return alias or identity or msg["unnamed"]
+
+
 def store(data, stamp):
     folder = library(True)
     for i in range(1000):
@@ -74,7 +119,7 @@ def store(data, stamp):
         name = f"nmlb-report-{stamp}{suffix}.json"
         try:
             publish(folder / name, data)
-            return name, folder.parent.parent != Path.home()
+            return name, display_folder(folder)
         except FileExistsError:
             continue
     raise FileExistsError
@@ -88,43 +133,56 @@ def saved(fd, name):
 
 
 def browse(msg, warn):
-    entries = []
-    try:
-        folder = library()
-        with directory(folder) as fd:
-            for name in sorted(os.listdir(fd), reverse=True):
-                if not name.endswith(".json") or name.startswith("."):
-                    continue
-                try:
-                    data, identity = saved(fd, name)
-                    machine = loads(data)
-                except (OSError, ValueError, RecursionError, OverflowError):
-                    continue
-                entries.append((name, identity))
-                label = (
-                    " ".join(clean(machine.get("label", "")).split()) or msg["unnamed"]
-                )
-                print(
-                    f"{len(entries)}  {label} · {machine['generated_at']} · {msg['origin_' + machine['mode']]}"
-                )
-    except FileNotFoundError:
-        pass
-    except (OSError, ValueError):
-        warn("library_error")
-    if not entries:
-        print(msg["no_reports"])
     while True:
-        choice = input(msg["open_prompt"] + " ").strip().lower()
-        if not choice:
-            return None
+        entries = []
+        skipped = 0
+        folder = None
         try:
+            folder = library()
+            print(msg["library_location"].format(folder=display_folder(folder)))
+            with directory(folder) as fd:
+                for name in sorted(os.listdir(fd), reverse=True):
+                    if not name.endswith(".json") or name.startswith("."):
+                        continue
+                    try:
+                        data, identity = saved(fd, name)
+                        machine = loads(data)
+                    except (OSError, ValueError, RecursionError, OverflowError):
+                        skipped += 1
+                        continue
+                    entries.append((name, identity))
+                    print(
+                        f"{len(entries)}  {entry_label(machine, msg)} · "
+                        f"{readable_date(machine['generated_at'])} · "
+                        f"{msg['origin_' + machine['mode']]}"
+                    )
+        except FileNotFoundError:
+            pass
+        except (OSError, ValueError):
+            warn("library_error")
+        if not entries:
+            print(msg["no_reports"])
+            print(msg["no_reports_hint"])
+        if skipped:
+            print(msg["invalid_skipped"].format(count=skipped))
+        while True:
+            choice = input(msg["open_prompt"] + " ").strip().lower()
+            if not choice:
+                return None
             if choice == "i":
                 path = input(msg["path_prompt"] + " ").strip()
                 if not path:
-                    return None
+                    continue
                 if path == "-":
-                    raise ValueError
-                return read_report(path, None)[0]
+                    warn("invalid")
+                    continue
+                try:
+                    data = read_report(path, None)[0]
+                    loads(data)
+                except (OSError, ValueError, RecursionError, OverflowError):
+                    warn("invalid")
+                    continue
+                return data
             if (
                 not choice.isascii()
                 or not choice.isdecimal()
@@ -133,11 +191,13 @@ def browse(msg, warn):
                 warn("bad_answer")
                 continue
             name, identity = entries[int(choice) - 1]
-            with directory(folder) as fd:
-                data, current = saved(fd, name)
-            if current != identity:
-                raise ValueError
+            try:
+                with directory(folder) as fd:
+                    data, current = saved(fd, name)
+                if current != identity:
+                    raise ValueError
+                loads(data)
+            except (OSError, ValueError, RecursionError, OverflowError):
+                warn("invalid")
+                break
             return data
-        except (ValueError, OSError):
-            warn("invalid")
-            return None

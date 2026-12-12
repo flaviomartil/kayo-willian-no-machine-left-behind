@@ -18,7 +18,7 @@ Global options precede `scan`. Language selection uses `--lang en|pt-BR`, then `
 
 ## Reading the result
 
-The summary goes to stderr. Use `-o -` for JSON on stdout. With no path, the file is `nmlb-report-YYYYMMDDTHHMMSSZ.json` in the [report library](manual.md#find-and-import-reports), using the observed UTC clock and a suffix for collisions. A label is optional, up to 80 characters. Keep personal information out of it and review the file before sharing. Hardware descriptions can be identifying. No report is uploaded.
+The summary goes to stderr. Use `-o -` for JSON on stdout. With no path, the file is `nmlb-report-YYYYMMDDTHHMMSSZ.json` in the [report library](manual.md#find-and-import-reports), using the observed UTC clock and a suffix for collisions; the saved message names that folder and file. That same library is listed by **4** in the menu. A label is optional, up to 80 characters. Keep personal information out of it and review the file before sharing. Hardware descriptions can be identifying. No report is uploaded.
 
 The [MachineReport 0.1 schema](../../schemas/machine-0.1.schema.json) defines typed facts. A detected value includes its source in `via`. An unknown value is null with a reason. An estimate includes its calculation basis. Only the questionnaire produces manual declarations.
 

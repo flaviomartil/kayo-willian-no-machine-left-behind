@@ -228,8 +228,8 @@ def save_machine(args, msg, warn, report, data):
             sys.stdout.buffer.write(data)
             sys.stdout.buffer.flush()
         elif args.output is None:
-            name, in_documents = store(data, stamp)
-            warn("default_docs" if in_documents else "default_home", name=name)
+            name, folder = store(data, stamp)
+            warn("default_saved", folder=folder, name=name)
         else:
             publish(args.output, data, args.force)
             warn("saved")
