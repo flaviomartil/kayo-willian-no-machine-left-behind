@@ -511,69 +511,65 @@ def test_compact_warnings(scanned, lang):
         assert msg["short_" + key] in summary(scanned, r, msg, {}).decode()
 
 
-@pytest.mark.parametrize("lang", ["en", "pt-BR"])
-def test_practical_reuse_recommendations(scanned, lang):
+REUSE_KEYS = (
+    "reuse_workloads",
+    "reuse_limits",
+    "reuse_outcomes",
+    "reuse_documented",
+    "reuse_heuristic",
+    "reuse_physical",
+)
+
+
+def assert_compact_guidance(source, lang):
     from nmlb.summary import summary
 
     msg = messages(lang)
-    r = result(scanned)
-    compact = summary(scanned, r, msg, {}).decode()
-    verbose = render(r, msg, load_rules()["references"]).decode()
+    r = result(source)
+    compact = summary(source, r, msg, {}).decode()
     compact_flat = " ".join(compact.split())
-    reuse_keys = (
-        "reuse_workloads",
-        "reuse_limits",
-        "reuse_outcomes",
-        "reuse_documented",
-        "reuse_heuristic",
-        "reuse_physical",
-    )
-    for key in reuse_keys:
-        assert msg[key] in compact_flat
+    for key in REUSE_KEYS:
+        assert msg[key] not in compact_flat
+    expected = []
+    for profile in r["profiles"]:
+        for key in profile.get("checks", ()):
+            if key in msg and key not in expected:
+                expected.append(key)
+    for key in expected:
+        assert msg[key] in compact_flat, key
+    return compact_flat
+
+
+@pytest.mark.parametrize("lang", ["en", "pt-BR"])
+def test_compact_drops_unconditional_reuse_guidance(scanned, lang):
+    msg = messages(lang)
+    r = result(scanned)
+    assert_compact_guidance(scanned, lang)
+    verbose = render(r, msg, load_rules()["references"]).decode()
+    for key in REUSE_KEYS:
         assert msg[key] in verbose
-    for key in (
-        "free_space",
-        "swap",
-        "non_live",
-        "drivers",
-        "connectivity",
-        "workload",
-        "network_driver",
-    ):
-        assert msg[key] in verbose
-    phrases = {
-        "en": (
-            "basic desktop tasks",
-            "file sharing",
-            "small home labs",
-            "storage",
-            "network",
-            "memory",
-            "driver",
-            "candidate",
-            "limited",
-            "not_evaluable",
-            "Documented requirements",
-            "Heuristics",
-            "Physical tests",
-            "no performance promise",
-        ),
-        "pt-BR": (
-            "tarefas básicas de desktop",
-            "compartilhamento de arquivos",
-            "pequenos homelabs",
-            "armazenamento",
-            "rede",
-            "memória",
-            "drivers",
-            "candidate",
-            "limited",
-            "not_evaluable",
-            "Requisitos documentados",
-            "Heurísticas",
-            "Testes físicos",
-            "não há promessa de desempenho",
-        ),
-    }[lang]
-    for phrase in phrases:
-        assert phrase.lower() in compact_flat.lower()
+
+
+@pytest.mark.parametrize("lang", ["en", "pt-BR"])
+def test_evidence_based_recommendations(scanned, lang):
+    assert_compact_guidance(scanned, lang)
+
+
+def test_evidence_based_recommendations_manual_machine(machine):
+    assert_compact_guidance(machine, "en")
+
+
+def test_evidence_recommendations_respect_known_facts(machine):
+    from copy import deepcopy
+
+    from nmlb.summary import summary
+
+    msg = messages("en")
+    source = deepcopy(machine)
+    source["firmware"].update(boot_mode=manual("uefi"), uefi_bitness=manual(64))
+    r = result(source)
+    compact = summary(source, r, msg, {}).decode()
+    compact_flat = " ".join(compact.split())
+    for key in ("free_space", "swap", "non_live", "drivers", "connectivity", "workload"):
+        assert msg[key] in compact_flat, key
+    assert msg["boot"] not in compact_flat

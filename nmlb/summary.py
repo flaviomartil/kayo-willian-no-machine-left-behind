@@ -246,14 +246,12 @@ def summary(machine, report, msg, colors, width=80):
         line(profile_line(profile, msg))
         if profile["verdict"] == "candidate":
             line(msg["example_" + profile["id"]], "    ")
-    for key in (
-        "reuse_workloads",
-        "reuse_limits",
-        "reuse_outcomes",
-        "reuse_documented",
-        "reuse_heuristic",
-        "reuse_physical",
-    ):
+    checks = []
+    for profile in report["profiles"]:
+        for key in profile.get("checks", ()):
+            if key in msg and key not in checks:
+                checks.append(key)
+    for key in checks:
         line(msg[key], "- ")
     section("choices")
     choices = {}
