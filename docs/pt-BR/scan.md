@@ -18,7 +18,7 @@ As opções globais vêm antes de `scan`. A escolha de idioma segue a ordem `--l
 
 ## Como ler o resultado
 
-O resumo vai para stderr. Use `-o -` para receber JSON em stdout. Sem caminho explícito, o arquivo é `nmlb-report-YYYYMMDDTHHMMSSZ.json` na [biblioteca de relatórios](manual.md#encontrar-e-importar-relatórios), conforme o relógio UTC observado e com sufixo em caso de colisão. O rótulo opcional aceita até 80 caracteres. Evite dados pessoais e revise o arquivo antes de compartilhá-lo. Descrições de hardware podem identificar uma máquina. Nenhum relatório é enviado pela rede.
+O resumo vai para stderr. Use `-o -` para receber JSON em stdout. Sem caminho explícito, o arquivo é `nmlb-report-YYYYMMDDTHHMMSSZ.json` na [biblioteca de relatórios](manual.md#encontrar-e-importar-relatórios), conforme o relógio UTC observado e com sufixo em caso de colisão; a mensagem de gravação indica essa pasta e esse arquivo. A opção **4** do menu lista essa mesma biblioteca. O rótulo opcional aceita até 80 caracteres. Evite dados pessoais e revise o arquivo antes de compartilhá-lo. Descrições de hardware podem identificar uma máquina. Nenhum relatório é enviado pela rede.
 
 O [esquema MachineReport 0.1](../../schemas/machine-0.1.schema.json) define fatos tipados. Um valor detectado inclui a fonte em `via`. Um valor desconhecido é nulo e traz o motivo. Uma estimativa inclui a base de cálculo. Somente o questionário produz declarações manuais.
 
