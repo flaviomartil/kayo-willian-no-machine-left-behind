@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/nmlb.webp" width="256" alt="NMLB: a vintage computer with Tux, power symbol and repair tools in yellow, black and red">
+<img src="assets/nmlb.png" width="256" alt="NMLB: a vintage computer with Tux, power symbol and repair tools in yellow, black and red">
 
 # NO MACHINE LEFT BEHIND
 
