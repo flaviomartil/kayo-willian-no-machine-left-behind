@@ -93,22 +93,34 @@ def select_disk(storage, minimum):
 
 
 def generation_rank(name):
-    value = name.casefold()
-    if any(k in value for k in ("x86-64", "x86_64", "amd64", "64-bit", "64 bit")):
+    # Normalize separators so "PentiumPro", "pentium-pro" and "x86_64" match.
+    value = re.sub(r"[^a-z0-9]", "", name.casefold())
+    if any(k in value for k in ("x8664", "amd64", "64bit")):
         return 7
     if any(
         k in value
         for k in (
             "686",
-            "pentium pro",
-            "pentium ii",
-            "pentium iii",
-            "pentium 4",
+            "pentiumpro",
+            "pentiumii",
+            "pentiumiii",
+            "pentiumiv",
+            "pentium4",
+            "pentiumm",
+            "pentiumd",
+            "pentiumdual",
             "core",
+            "athlon",
+            "opteron",
+            "xeon",
         )
     ):
         return 6
-    if "586" in value or "pentium" in value:
+    # Only an unqualified Pentium (or Pentium MMX/OverDrive/clock) is 586-class;
+    # other Pentium variants above already ranked 6, the rest stay unknown.
+    if "586" in value or re.fullmatch(
+        r"pentium(mmx|overdrive|[0-9]+(mhz|ghz)?)?", value
+    ):
         return 5
     if "486" in value:
         return 4
@@ -135,26 +147,42 @@ def cpu_support(report, entry):
         if capable is None:
             return "unknown", None, ["cpu.cpu_64bit_capable"]
         return "candidate", None, []
-    if capable is True or (not min_family and not min_generation):
-        return "candidate", None, []
+    # Non-64-bit image: collect every detected/manual signal about the CPU
+    # class. A 64-bit CPU exceeds an i686 minimum, but conflicting signals
+    # (e.g. x86-64 capable together with family 5) prove nothing. Without a
+    # catalog minimum, 32-bit eligibility cannot be established at all.
     family = value(cpu["cpu_family"]) if cpu.get("cpu_family") else None
     generation = value(cpu["cpu_generation"]) if cpu.get("cpu_generation") else None
     i686 = value(cpu["cpu_i686_capable"]) if cpu.get("cpu_i686_capable") else None
+    minimum_rank = generation_rank(min_generation) if min_generation else None
+    eligible = capable is True
+    below = False
     if family is not None and min_family is not None:
         if family >= min_family:
-            return "candidate", None, []
-        return "not_recommended", "debian12_cpu", []
-    if generation is not None and min_generation is not None:
+            eligible = True
+        else:
+            below = True
+    if generation is not None and minimum_rank is not None:
         rank = generation_rank(generation)
-        minimum_rank = generation_rank(min_generation)
-        if rank is not None and minimum_rank is not None:
+        if rank is not None:
             if rank >= minimum_rank:
-                return "candidate", None, []
-            return "not_recommended", "debian12_cpu", []
-    if i686 is True:
+                eligible = True
+            else:
+                below = True
+            if capable is False and rank == 7:
+                below = True
+    if minimum_rank == 6 and i686 is not None:
+        if i686:
+            eligible = True
+        else:
+            below = True
+    if eligible and below:
+        return "unknown", None, ["cpu.cpu_generation"]
+    if below:
+        key = "debian12_cpu" if entry.get("id") == "debian12" else "architecture"
+        return "not_recommended", key, []
+    if eligible:
         return "candidate", None, []
-    if i686 is False:
-        return "not_recommended", "debian12_cpu", []
     return "unknown", None, ["cpu.cpu_generation"]
 
 

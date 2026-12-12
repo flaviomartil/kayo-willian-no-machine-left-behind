@@ -153,7 +153,13 @@ def test_architecture(machine, arch, bits, expected, debian12):
         (None, None, True, False, "candidate", None),
         (5, None, None, False, "not_recommended", "debian12_cpu"),
         (None, "i586", None, False, "not_recommended", "debian12_cpu"),
+        (None, "Pentium", None, False, "not_recommended", "debian12_cpu"),
+        (None, "i486", None, False, "not_recommended", "debian12_cpu"),
         (None, None, False, False, "not_recommended", "debian12_cpu"),
+        (None, "Pentium M", None, False, "candidate", None),
+        (None, "Pentium D", None, None, "candidate", None),
+        (None, "Athlon XP", None, False, "candidate", None),
+        (None, "MysteryCPU 3000", None, False, "not_evaluable", "inconclusive"),
         (None, None, None, False, "not_evaluable", "inconclusive"),
         (None, None, None, None, "not_evaluable", "inconclusive"),
     ],
@@ -186,6 +192,116 @@ def test_debian12_cpu_generation(
                 assessment, messages(lang), load_rules()["references"]
             ).decode()
             assert messages(lang)["debian12_cpu"] in text
+
+
+@pytest.mark.parametrize(
+    "bits,family,generation,i686",
+    [
+        (True, 5, None, None),
+        (True, None, "i586", None),
+        (True, None, None, False),
+        (False, 6, "i586", None),
+        (False, 5, "i686", None),
+        (False, 6, None, False),
+        (False, None, "i686", False),
+        (False, None, "i586", True),
+        (False, None, "x86-64", None),
+    ],
+)
+def test_debian12_cpu_contradictory_evidence(machine, bits, family, generation, i686):
+    # Conflicting signals prove neither eligibility nor exclusion.
+    machine["cpu"].update(cpu_64bit_capable=manual(bits))
+    if family is not None:
+        machine["cpu"]["cpu_family"] = manual(family)
+    if generation is not None:
+        machine["cpu"]["cpu_generation"] = manual(generation)
+    if i686 is not None:
+        machine["cpu"]["cpu_i686_capable"] = manual(i686)
+    rows = {d["id"]: d for d in result(machine)["distributions"]}
+    for mode in ("desktop", "no_desktop"):
+        row = rows["debian12_" + mode]
+        assert row["verdict"] == "not_evaluable"
+        assert row["message_key"] == "inconclusive"
+        assert "cpu.cpu_generation" in row["missing_facts"]
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [("cpu_family", 6), ("cpu_generation", "i686"), ("cpu_i686_capable", True)],
+)
+def test_debian12_cpu_estimated_evidence(machine, field, value):
+    # Estimates cannot establish mandatory capacity (see value()).
+    machine["cpu"].update(
+        cpu_64bit_capable=manual(False),
+        **{field: {"source": "estimated", "value": value, "basis": "input"}},
+    )
+    rows = {d["id"]: d for d in result(machine)["distributions"]}
+    row = rows["debian12_desktop"]
+    assert row["verdict"] == "not_evaluable"
+    assert "cpu.cpu_generation" in row["missing_facts"]
+
+
+def test_debian12_without_minimum_cpu(machine):
+    # A catalog entry without an established minimum must not revive the
+    # old any-x86 rule: unknown 32-bit eligibility stays inconclusive.
+    rules = load_rules()
+    for entry in rules["distributions"]:
+        if entry["id"] == "debian12":
+            for key in ("minimum_cpu", "minimum_cpu_family", "minimum_cpu_generation"):
+                entry.pop(key, None)
+    machine["cpu"].update(cpu_64bit_capable=manual(False), cpu_family=manual(6))
+    rows = {d["id"]: d for d in result(machine, rules=rules)["distributions"]}
+    assert rows["debian12_desktop"]["verdict"] == "not_evaluable"
+    assert "cpu.cpu_generation" in rows["debian12_desktop"]["missing_facts"]
+    machine["cpu"].update(cpu_64bit_capable=manual(True))
+    rows = {d["id"]: d for d in result(machine, rules=rules)["distributions"]}
+    assert rows["debian12_desktop"]["verdict"] == "candidate"
+
+
+def test_debian13_fallback_without_catalog_entry(machine):
+    # Missing Debian 13 entry: profiles stay inconclusive (catalog.*) even
+    # when Debian 12 CPU evidence is present; Debian 12 rows still assess.
+    rules = load_rules()
+    rules["distributions"] = [
+        e for e in rules["distributions"] if e["id"] != "debian13"
+    ]
+    machine["cpu"].update(
+        cpu_64bit_capable=manual(False),
+        cpu_family=manual(6),
+        cpu_generation=manual("i686"),
+    )
+    r = result(machine, rules=rules)
+    assert all(p["verdict"] == "not_evaluable" for p in r["profiles"])
+    assert all(
+        ("catalog.debian13." + p["mode"]) in p["missing_facts"] for p in r["profiles"]
+    )
+    rows = {d["id"]: d for d in r["distributions"]}
+    assert rows["debian12_desktop"]["verdict"] == "candidate"
+
+
+@pytest.mark.parametrize(
+    "boot,width,expected",
+    [
+        ("uefi", 32, "not_evaluable"),
+        ("uefi", 64, "candidate"),
+        ("bios", None, "candidate"),
+    ],
+)
+def test_debian12_boot_media(machine, boot, width, expected):
+    # Bookworm table assumes swap and a non-Live image; 32-bit UEFI still
+    # needs a verified boot medium for either Debian 12 mode.
+    machine["cpu"].update(
+        cpu_64bit_capable=manual(False),
+        cpu_family=manual(6),
+        cpu_generation=manual("i686"),
+    )
+    machine["firmware"].update(boot_mode=manual(boot), uefi_bitness=manual(width))
+    rows = {d["id"]: d for d in result(machine)["distributions"]}
+    row = rows["debian12_desktop"]
+    assert row["verdict"] == expected
+    assert {"swap", "non_live"} <= set(row["checks"])
+    if width == 32:
+        assert "firmware.uefi32_media" in row["missing_facts"]
 
 
 @pytest.mark.parametrize(

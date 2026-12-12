@@ -119,6 +119,17 @@ def test_cpu_generation(tree, context, family, generation, i686):
     assert report["cpu"]["cpu_i686_capable"] == detected(i686, "proc:cpuinfo")
 
 
+def test_cpu_family_zero(tree, context):
+    (tree / "proc/cpuinfo").write_text(
+        "processor: 0\ncpu family: 0\nmodel name: Synthetic CPU\nflags: cx8 cmov\n"
+    )
+    report = scan(context, tree)
+    # Family 0 is outside the schema's positive range; omit it, keep i386.
+    assert report["cpu"].get("cpu_family", {}).get("value") is None
+    assert report["cpu"]["cpu_generation"] == detected("i386", "proc:cpuinfo")
+    assert report["cpu"]["cpu_i686_capable"] == detected(False, "proc:cpuinfo")
+
+
 def test_linked_input(tree, context):
     (tree / "proc/cpuinfo").rename(tree / "outside")
     (tree / "proc/cpuinfo").symlink_to(tree / "outside")

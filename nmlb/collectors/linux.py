@@ -95,7 +95,9 @@ def cpu(reader):
         families = {int(r["cpu family"]) for r in records}
         if len(families) == 1:
             family = families.pop()
-            put("cpu_family", family)
+            # The schema requires a positive family; 0 means undefined there.
+            if family >= 1:
+                put("cpu_family", family)
             long_mode = all("lm" in f for f in flags)
             generation = (
                 "x86-64"
