@@ -425,6 +425,60 @@ def test_manual_save_failure_review_keeps_other_answers(monkeypatch, capsys, hom
     assert seen[1]["label"] == "Retain"
 
 
+def test_manual_save_failure_alternate_path_is_real(monkeypatch, capsys, home):
+    bad = home / "missing" / "r.json"
+    alt = home / "alt.json"
+    answers(monkeypatch, FULL + ["s", "", str(alt)])
+    assert cli.main(["--lang", "en", "manual", "-o", str(bad)], context=LINUX) == 0
+    out, err = capsys.readouterr()
+    msg = cli.messages("en")
+    assert alt.exists()
+    assert loads(alt.read_bytes())["mode"] == "manual"
+    assert msg["save_retry"] in err and msg["save_retry"] not in out
+
+
+def test_manual_save_failure_cancel_keeps_status(home, monkeypatch, capsys):
+    bad = home / "missing" / "r.json"
+    answers(monkeypatch, FULL + ["s", "", ""])
+    assert cli.main(["--lang", "en", "manual", "-o", str(bad)], context=LINUX) == 5
+    out, err = capsys.readouterr()
+    assert cli.messages("en")["uses"] not in out + err
+    assert not (home / "missing").exists()
+
+
+def test_manual_alternate_destination_preserves_existing_report(
+    home, monkeypatch, capsys
+):
+    path = home / "alt.json"
+    answers(monkeypatch, FULL + ["s", ""])
+    assert cli.main(["--lang", "en", "manual", "-o", str(path)], context=LINUX) == 0
+    original = path.read_bytes()
+    bad = home / "missing" / "r.json"
+    answers(monkeypatch, FULL + ["s", "", str(path), "/q"])
+    assert (
+        cli.main(["--lang", "en", "manual", "--force", "-o", str(bad)], context=LINUX)
+        == 5
+    )
+    assert path.read_bytes() == original
+
+
+def test_manual_save_failure_retry_stdout_is_clean(home, monkeypatch, capsys):
+    bad = home / "missing" / "r.json"
+    answers(monkeypatch, FULL + ["s", "", "-"])
+    assert cli.main(["--lang", "en", "manual", "-o", str(bad)], context=LINUX) == 0
+    out, err = capsys.readouterr()
+    assert loads(out.encode())["mode"] == "manual"
+    assert cli.messages("en")["save_retry"] in err
+
+
+def test_manual_save_failure_cancel_after_review_keeps_status(
+    home, monkeypatch, capsys
+):
+    bad = home / "missing" / "r.json"
+    answers(monkeypatch, FULL + ["s", "", "r", "/q"])
+    assert cli.main(["--lang", "en", "manual", "-o", str(bad)], context=LINUX) == 5
+
+
 def test_manual_assess_verbose_shows_technical_details(monkeypatch, capsys, home):
     answers(monkeypatch, FULL + ["a", "Tech"])
     assert (

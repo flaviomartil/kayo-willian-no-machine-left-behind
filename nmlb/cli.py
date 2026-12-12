@@ -208,22 +208,30 @@ def execute(args, msg, warn, root, context):
         form = Form(msg)
         name = args.label
         ask_name = True
+        pending = None
         while True:
-            report, evaluate = questionnaire(msg, name, form, ask_name=ask_name)
+            try:
+                report, evaluate = questionnaire(msg, name, form, ask_name=ask_name)
+            except (Cancelled, EOFError):
+                if pending is not None:
+                    return pending
+                raise
             ask_name = False
             name = report.get("label")
             data = dumps(report)
             status = save_machine(args, msg, warn, report, data)
-            if not status:
+            if status == 0:
                 if evaluate:
                     return assess_manual(args, msg, warn, data)
                 return 0
+            pending = status
             # Saving failed: keep the form/report for correction at review
             # or for an alternate destination. Giving up preserves status 5;
             # an assessment is only shown after a successful save.
             while True:
+                print(msg["save_retry"], end=" ", file=sys.stderr, flush=True)
                 try:
-                    choice = input(msg["save_retry"] + " ").strip()
+                    choice = input("").strip()
                 except (EOFError, StopIteration):
                     return status
                 lowered = choice.casefold()
@@ -231,9 +239,11 @@ def execute(args, msg, warn, root, context):
                     return status
                 if lowered == "r":
                     break
-                args.output = choice
+                if args.output != choice:
+                    args.output = choice
+                    args.force = False
                 status = save_machine(args, msg, warn, report, data)
-                if not status:
+                if status == 0:
                     if evaluate:
                         return assess_manual(args, msg, warn, data)
                     return 0
