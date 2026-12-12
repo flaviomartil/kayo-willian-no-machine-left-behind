@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/nmlb.png" width="256" alt="NMLB: computador antigo com Tux, símbolo de energia e ferramentas em amarelo, preto e vermelho">
+<img src="assets/nmlb-banner.png" width="256" alt="NMLB: computador antigo com Tux, símbolo de energia e ferramentas em amarelo, preto e vermelho">
 
 # NO MACHINE LEFT BEHIND
 
