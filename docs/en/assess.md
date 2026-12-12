@@ -17,7 +17,7 @@ The command evaluates the supplied machine, even on a different computer. It doe
 
 `nmlb check` scans once and evaluates the result in memory. It writes no report unless given `-o PATH`. Like a scan, it returns 6 if no hardware facts were detected. `nmlb assess machine.json` reads only the saved inventory. Both use the same rules.
 
-The default summary shows up to three drive capacities and counts additional drives. Rounded binary units describe capacity, never free space. Active candidates include examples of possible uses. Modes with insufficient resources are labeled limited. Research entries stay in the technical view. Use `--verbose` for thresholds, evidence, checksums, sources and research entries. Use `--format json` for the full AssessmentReport with exact evidence values. To keep the complete inventory, save it separately with `nmlb scan -o machine.json`.
+The default summary shows up to three drive capacities and counts additional drives. Rounded binary units describe capacity, never free space. Active candidates include examples of possible uses. Modes with insufficient resources are labeled limited. Research entries stay in the technical view. Use `--verbose` for thresholds, evidence, checksums, sources and research entries. In an interactive terminal, the compact summary offers `V` to show those technical details without restarting, Enter to go back and `/q` to quit. Use `--format json` for the full AssessmentReport with exact evidence values. To keep the complete inventory, save it separately with `nmlb scan -o machine.json`.
 
 ## How to read a decision
 

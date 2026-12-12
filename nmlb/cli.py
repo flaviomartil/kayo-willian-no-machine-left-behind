@@ -14,7 +14,7 @@ from .assessment import (
     validate_previous,
 )
 from .io import publish, read_report
-from .manual import Cancelled, ask_label, label, questionnaire
+from .manual import Cancelled, Form, ask_label, label, questionnaire
 from .model import dumps, walk_facts
 from .report_text import render, validate_text
 from .reports import browse, store
@@ -144,13 +144,13 @@ def menu(options, msg, warn, root, context):
         print(style("No Machine Left Behind", colors))
         print(msg["menu"])
         answer = input(msg["choose"] + " ").strip().lower()
-        if answer in ("6", "0", "q"):
+        if answer in ("6", "0", "q", "/q"):
             return 0
         if answer == "5":
             option = input("1 English   2 Português (Brasil) > ").strip()
             if option in ("1", "2"):
                 msg.update(messages("en" if option == "1" else "pt-BR"))
-            elif option:
+            elif option and option.casefold() != "/q":
                 warn("bad_answer")
             continue
         command = {"1": "check", "2": "manual", "3": "scan", "4": "assess"}.get(answer)
@@ -194,19 +194,59 @@ def has_hardware(report):
     )
 
 
+def assess_manual(args, msg, warn, data):
+    view = parse(["assess"])
+    view.verbose = args.verbose
+    view.no_color = args.no_color
+    return run_assessment(view, msg, warn, data, to_stderr=args.output == "-")
+
+
 def execute(args, msg, warn, root, context):
     if args.command == "assess":
         return run_assessment(args, msg, warn)
     if args.command == "manual":
-        report, evaluate = questionnaire(msg, args.label)
-        data = dumps(report)
-        status = save_machine(args, msg, warn, report, data)
-        if not status and evaluate:
-            view = parse(["assess"])
-            view.verbose = args.verbose
-            view.no_color = args.no_color
-            return run_assessment(view, msg, warn, data, to_stderr=args.output == "-")
-        return status
+        form = Form(msg)
+        name = args.label
+        ask_name = True
+        pending = None
+        while True:
+            try:
+                report, evaluate = questionnaire(msg, name, form, ask_name=ask_name)
+            except (Cancelled, EOFError):
+                if pending is not None:
+                    return pending
+                raise
+            ask_name = False
+            name = report.get("label")
+            data = dumps(report)
+            status = save_machine(args, msg, warn, report, data)
+            if status == 0:
+                if evaluate:
+                    return assess_manual(args, msg, warn, data)
+                return 0
+            pending = status
+            # Saving failed: keep the form/report for correction at review
+            # or for an alternate destination. Giving up preserves status 5;
+            # an assessment is only shown after a successful save.
+            while True:
+                print(msg["save_retry"], end=" ", file=sys.stderr, flush=True)
+                try:
+                    choice = input("").strip()
+                except (EOFError, StopIteration):
+                    return status
+                lowered = choice.casefold()
+                if lowered in ("", "/q", "q"):
+                    return status
+                if lowered == "r":
+                    break
+                if args.output != choice:
+                    args.output = choice
+                    args.force = False
+                status = save_machine(args, msg, warn, report, data)
+                if status == 0:
+                    if evaluate:
+                        return assess_manual(args, msg, warn, data)
+                    return 0
     report = scan(context or Context.local(root, os.environ), root)
     if args.command == "scan" and args.label is not None:
         report["label"] = args.label
@@ -276,6 +316,7 @@ def run_assessment(args, msg, warn, data=None, *, to_stderr=False):
         warn("invalid")
         return 3
     validate_assessment(result, rules)
+    interactive = False
     if args.format == "json":
         output = (
             json.dumps(
@@ -291,6 +332,7 @@ def run_assessment(args, msg, warn, data=None, *, to_stderr=False):
         validate = validate_text
     else:
         terminal = not to_stderr and args.output == "-" and sys.stdout.isatty()
+        interactive = terminal and sys.stdin.isatty()
         colors = palette(sys.stdout, args.no_color) if terminal else {}
         width = min(80, shutil.get_terminal_size().columns) if terminal else 80
         output = summary(machine, result, msg, colors, width)
@@ -315,4 +357,19 @@ def run_assessment(args, msg, warn, data=None, *, to_stderr=False):
     except (ValueError, OSError):
         warn("output")
         return 5
+    if interactive:
+        details = render(result, msg, rules["references"], hardware(machine, msg))
+        while True:
+            print(msg["details_prompt"], end=" ", file=sys.stderr, flush=True)
+            try:
+                choice = input("").strip().casefold()
+            except (EOFError, OSError, StopIteration):
+                break
+            if not choice or choice == "/q":
+                break
+            if choice in ("v", "d"):
+                sys.stdout.buffer.write(details)
+                sys.stdout.buffer.flush()
+            else:
+                warn("bad_answer")
     return 0

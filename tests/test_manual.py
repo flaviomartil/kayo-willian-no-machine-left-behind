@@ -11,7 +11,7 @@ from jsonschema import Draft202012Validator
 
 from nmlb import cli, reports
 from nmlb.assessment import assess, load_rules
-from nmlb.manual import capacity
+from nmlb.manual import Cancelled, Form, capacity
 from nmlb.model import SCHEMA, dumps, loads, walk_facts
 from nmlb.scan import Context
 
@@ -62,7 +62,7 @@ def test_complete(lang, monkeypatch, capsys, home):
     monkeypatch.setattr(cli, "scan", forbid)
     answers(
         monkeypatch,
-        [*FULL, "999", "6", "4096", "4096 MiB", "2", "Updated", "a", "Alias"],
+        [*FULL, "999", "6", "4096", "1", "2", "Updated", "a", "Alias"],
     )
     assert cli.main(["--lang", lang, "manual", "-o", "-"], context=LINUX) == 0
     out, err = capsys.readouterr()
@@ -179,6 +179,38 @@ def test_units():
     assert capacity("29,1 GiB") == capacity("29.1GiB") == 31245887078
 
 
+def test_capacity_bare_number_prompts_unit(monkeypatch):
+    msg = cli.messages("en")
+    form = Form(msg)
+    choices = iter(["4096", "2"])  # bare number, then GiB
+    monkeypatch.setattr("builtins.input", lambda prompt: next(choices))
+    assert form.ask("installed", capacity) == 4096 * 2**30
+
+
+def test_capacity_bad_unit_then_valid(monkeypatch):
+    msg = cli.messages("en")
+    form = Form(msg)
+    choices = iter(["4096", "9", "1"])  # bare number, bad unit, MiB
+    monkeypatch.setattr("builtins.input", lambda prompt: next(choices))
+    assert form.ask("installed", capacity) == 4096 * 2**20
+
+
+def test_capacity_cancel_unit_selection(monkeypatch):
+    msg = cli.messages("en")
+    form = Form(msg)
+    # Bare number first, then /q at the unit-selection prompt.
+    choices = iter(["4096", "/q"])
+    monkeypatch.setattr("builtins.input", lambda prompt: next(choices))
+    with pytest.raises(Cancelled):
+        form.ask("installed", capacity)
+    # Same for an indexed disk capacity.
+    form = Form(msg)
+    choices = iter(["32", "/q"])
+    monkeypatch.setattr("builtins.input", lambda prompt: next(choices))
+    with pytest.raises(Cancelled):
+        form.ask("size", capacity, index=0)
+
+
 def configure(home, path):
     config = home / ".config"
     config.mkdir(mode=0o700)
@@ -266,12 +298,13 @@ def test_external_import(home, report, monkeypatch, capsys):
     monkeypatch.setattr(cli, "scan", forbid)
     path = home / "external.json"
     path.write_bytes(dumps(report))
-    answers(monkeypatch, ["4", "i", str(path), "6"])
+    answers(monkeypatch, ["4", "i", str(path), "", "6"])
     monkeypatch.setattr(sys.stdin, "isatty", lambda: True)
     monkeypatch.setattr(sys.stdout, "isatty", lambda: True)
     assert cli.main([], context=LINUX) == 0
     out, err = capsys.readouterr()
-    assert "Synthetic CPU" in out and not err
+    assert "Synthetic CPU" in out
+    assert err.strip() == cli.messages("en")["details_prompt"]
     assert not (home / "NMLB").exists()
 
 
@@ -304,3 +337,180 @@ def test_library_changed_after_display(home, report, monkeypatch, capsys):
     assert warnings == ["invalid"]
     out = capsys.readouterr().out
     assert "2  Other" in out
+
+
+def test_manual_bare_capacity_with_unit(monkeypatch, capsys, home):
+    answers(
+        monkeypatch,
+        [
+            "Example",
+            "Lab PC",
+            "Synthetic CPU",
+            "1",
+            "1",
+            "4096",
+            "2",
+            "2048",
+            "2",
+            "0",
+            "1",
+            "2",
+            "1",
+            "1",
+            "1",
+            "Display",
+            "Linux",
+            "s",
+            "Lab",
+        ],
+    )
+    assert cli.main(["--lang", "en", "manual", "-o", "-"], context=LINUX) == 0
+    out, err = capsys.readouterr()
+    r = loads(out.encode())
+    assert r["memory"]["installed_bytes"]["value"] == 4096 * 2**30
+    assert r["memory"]["usable_bytes"]["value"] == 2048 * 2**30
+    assert r["label"] == "Lab"
+
+
+def test_manual_save_failure_gives_up_with_status_5(monkeypatch, capsys, home):
+    def fail_save(args, msg, warn, report, data):
+        return 5
+
+    monkeypatch.setattr(cli, "save_machine", fail_save)
+    answers(monkeypatch, FULL + ["a", "Retain", "/q"])
+    assert cli.main(["--lang", "en", "manual"], context=LINUX) == 5
+    out, err = capsys.readouterr()
+    # No assessment is shown, and no successful exit is reported, on failure.
+    assert cli.messages("en")["uses"] not in out + err
+    assert not list(home.iterdir())
+
+
+def test_manual_save_failure_retries_alternate_destination(monkeypatch, capsys, home):
+    seen = []
+
+    def flaky_save(args, msg, warn, report, data):
+        seen.append((args.output, loads(data)))
+        return 5 if len(seen) == 1 else 0
+
+    monkeypatch.setattr(cli, "save_machine", flaky_save)
+    answers(monkeypatch, FULL + ["a", "Retain", "-"])
+    assert cli.main(["--lang", "en", "manual"], context=LINUX) == 0
+    out, err = capsys.readouterr()
+    assert [output for output, _ in seen] == [None, "-"]
+    # The same answers are reused for the alternate destination.
+    assert seen[0][1]["label"] == seen[1][1]["label"] == "Retain"
+    assert seen[1][1]["cpu"]["model_name"]["value"] == "Synthetic CPU"
+    # Assessment is shown (on stderr for stdout output) after the retry saves.
+    assert cli.messages("en")["uses"] in err
+
+
+def test_manual_save_failure_review_keeps_other_answers(monkeypatch, capsys, home):
+    seen = []
+
+    def flaky_save(args, msg, warn, report, data):
+        seen.append(loads(data))
+        return 5 if len(seen) == 1 else 0
+
+    monkeypatch.setattr(cli, "save_machine", flaky_save)
+    # Save fails, choose R to review, correct answer 1 (vendor), then save.
+    answers(
+        monkeypatch,
+        FULL + ["s", "Retain", "r", "1", "CorrectedVendor", "s"],
+    )
+    assert cli.main(["--lang", "en", "manual"], context=LINUX) == 0
+    capsys.readouterr()
+    assert len(seen) == 2
+    assert seen[1]["machine"]["vendor"]["value"] == "CorrectedVendor"
+    assert seen[0]["machine"]["vendor"]["value"] == "Example"
+    assert seen[1]["cpu"]["model_name"]["value"] == "Synthetic CPU"
+    assert seen[1]["label"] == "Retain"
+
+
+def test_manual_save_failure_alternate_path_is_real(monkeypatch, capsys, home):
+    bad = home / "missing" / "r.json"
+    alt = home / "alt.json"
+    answers(monkeypatch, FULL + ["s", "", str(alt)])
+    assert cli.main(["--lang", "en", "manual", "-o", str(bad)], context=LINUX) == 0
+    out, err = capsys.readouterr()
+    msg = cli.messages("en")
+    assert alt.exists()
+    assert loads(alt.read_bytes())["mode"] == "manual"
+    assert msg["save_retry"] in err and msg["save_retry"] not in out
+
+
+def test_manual_save_failure_cancel_keeps_status(home, monkeypatch, capsys):
+    bad = home / "missing" / "r.json"
+    answers(monkeypatch, FULL + ["s", "", ""])
+    assert cli.main(["--lang", "en", "manual", "-o", str(bad)], context=LINUX) == 5
+    out, err = capsys.readouterr()
+    assert cli.messages("en")["uses"] not in out + err
+    assert not (home / "missing").exists()
+
+
+def test_manual_alternate_destination_preserves_existing_report(
+    home, monkeypatch, capsys
+):
+    path = home / "alt.json"
+    answers(monkeypatch, FULL + ["s", ""])
+    assert cli.main(["--lang", "en", "manual", "-o", str(path)], context=LINUX) == 0
+    original = path.read_bytes()
+    bad = home / "missing" / "r.json"
+    answers(monkeypatch, FULL + ["s", "", str(path), "/q"])
+    assert (
+        cli.main(["--lang", "en", "manual", "--force", "-o", str(bad)], context=LINUX)
+        == 5
+    )
+    assert path.read_bytes() == original
+
+
+def test_manual_save_failure_retry_stdout_is_clean(home, monkeypatch, capsys):
+    bad = home / "missing" / "r.json"
+    answers(monkeypatch, FULL + ["s", "", "-"])
+    assert cli.main(["--lang", "en", "manual", "-o", str(bad)], context=LINUX) == 0
+    out, err = capsys.readouterr()
+    assert loads(out.encode())["mode"] == "manual"
+    assert cli.messages("en")["save_retry"] in err
+
+
+def test_manual_save_failure_cancel_after_review_keeps_status(
+    home, monkeypatch, capsys
+):
+    bad = home / "missing" / "r.json"
+    answers(monkeypatch, FULL + ["s", "", "r", "/q"])
+    assert cli.main(["--lang", "en", "manual", "-o", str(bad)], context=LINUX) == 5
+
+
+def test_manual_assess_verbose_shows_technical_details(monkeypatch, capsys, home):
+    answers(monkeypatch, FULL + ["a", "Tech"])
+    assert (
+        cli.main(["--lang", "en", "manual", "-o", "-", "--verbose"], context=LINUX) == 0
+    )
+    out, err = capsys.readouterr()
+    assert loads(out.encode())["label"] == "Tech"
+    assert "SHA-256" in err
+
+
+def test_browse_quit_returns_none(home, report, monkeypatch):
+    folder = reports.library(True)
+    (folder / "machine.json").write_bytes(dumps(report))
+    monkeypatch.setattr("builtins.input", lambda prompt: "/q")
+    assert reports.browse(cli.messages("en"), lambda k: None) is None
+
+
+def test_browse_import_quit_returns_none(home, report, monkeypatch):
+    folder = reports.library(True)
+    (folder / "machine.json").write_bytes(dumps(report))
+    choices = iter(["i", "/q"])
+    monkeypatch.setattr("builtins.input", lambda prompt: next(choices))
+    assert reports.browse(cli.messages("en"), lambda k: None) is None
+
+
+def test_browse_import_empty_goes_back_to_list(home, report, monkeypatch):
+    folder = reports.library(True)
+    (folder / "machine.json").write_bytes(dumps(report))
+    # Enter at the path prompt goes back to the report prompt (#9), then /q exits.
+    choices = iter(["i", "", "/q"])
+    monkeypatch.setattr("builtins.input", lambda prompt: next(choices))
+    warnings = []
+    assert reports.browse(cli.messages("en"), warnings.append) is None
+    assert warnings == []
