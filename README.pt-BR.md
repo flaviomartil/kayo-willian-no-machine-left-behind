@@ -1,52 +1,39 @@
-# No Machine Left Behind
+<div align="center">
 
-[English](README.md)
+<img src="assets/nmlb.png" width="256" alt="NMLB: computador antigo com Tux, símbolo de energia e ferramentas em amarelo, preto e vermelho">
 
-Descubra se um computador Linux antigo pode servir como desktop leve ou servidor. O NMLB funciona offline como usuário comum. Ele lê informações do hardware e compara os dados com requisitos documentados de instalação. Nenhuma distribuição é instalada.
+# NO MACHINE LEFT BEHIND
 
-## Instale para seu usuário
+**Not dead. Just forgotten.**
 
-Use Linux, Python 3.11 ou superior e o `pipx` da sua distribuição. Em uma cópia confiável deste repositório, abra o terminal na pasta que contém `pyproject.toml` e execute sem sudo.
+<a href="docs/pt-BR/scan.md"><img src="assets/badges/platform.svg" alt="GNU/Linux"></a>
+<a href="pyproject.toml"><img src="assets/badges/python.svg" alt="Python 3.11+"></a>
+<a href="LICENSE"><img src="assets/badges/license.svg" alt="GPL-3.0"></a>
+<img src="assets/badges/runtime.svg" alt="Execução offline">
 
-```sh
+[![CI](https://github.com/kayo-willian/no-machine-left-behind/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kayo-willian/no-machine-left-behind/actions/workflows/ci.yml)
+
+[English](README.md) · [Português do Brasil](README.pt-BR.md)
+
+</div>
+
+## Sobre
+
+Uma ferramenta pessoal para GNU/Linux voltada à detecção de hardware, avaliação de sistemas e reaproveitamento de computadores antigos. O NMLB inspeciona o hardware, avalia possíveis usos e salva relatórios. Funciona offline, sem dependências externas em execução ou instalação automática do sistema.
+
+## Início rápido
+
+Em uma cópia confiável do repositório, com Python 3.11 ou superior e pipx:
+
+```bash
 pipx install .
+nmlb
 ```
 
-O pipx cria um ambiente isolado. Se ele avisar que a pasta dos comandos está fora do PATH, execute `pipx ensurepath` e reabra o terminal. A instalação pode baixar ferramentas de compilação. O NMLB usa apenas a biblioteca padrão do Python em execução. Para experimentar sem instalar, use `python3 -B -m nmlb` na pasta do projeto.
+[Instalação e uso](docs/pt-BR/usage.md) · [Coleta de hardware](docs/pt-BR/scan.md) · [Avaliação](docs/pt-BR/assess.md) · [Entrada manual](docs/pt-BR/manual.md) · [Verificação](docs/verification.md)
 
-### Alternativa com o venv do Python
+## Inspirações
 
-Se o pipx estiver indisponível ou recusar a pasta de instalação, crie um ambiente privado novo na pasta do projeto. O comando fica disponível em qualquer pasta do terminal ativo. Em um novo terminal, repita a última linha a partir da pasta do projeto.
+Hardware antigo. Kanye West. *Kill Bill*.
 
-```sh
-python3 -m venv .venv
-.venv/bin/python -m pip install .
-. .venv/bin/activate
-```
-
-## Primeira verificação
-
-Execute `nmlb`, digite **1** e pressione **Enter**. O resumo mostra processador, memória, armazenamento, possíveis usos, opções de Linux e pontos de atenção. Uma opção candidata é uma estimativa inicial. Confira a saúde do disco, o espaço livre e a compatibilidade do hardware antes de instalar.
-
-- **2** abre o [questionário manual](docs/pt-BR/manual.md). Pressione Enter quando não souber a resposta. Revise e escolha salvar ou salvar e avaliar.
-- **3** salva um relatório de hardware com um apelido opcional para o computador.
-- **4** abre um relatório pelo número. Pressione **I** para importar um arquivo externo.
-- **5** altera o idioma durante a sessão.
-- **6** sai do menu. Ctrl+D em uma linha vazia do menu encerra o programa e Ctrl+C interrompe a operação.
-
-Os relatórios de hardware ficam na pasta Documentos configurada, em `NMLB/reports`. Se ela estiver indisponível, o destino será `~/NMLB/reports`. Revise os relatórios antes de compartilhar.
-
-Se a entrada ou a saída estiver redirecionada, `nmlb` sozinho exibe a ajuda. Para uma verificação direta sem salvar relatórios, use `nmlb check`.
-
-```sh
-nmlb --lang pt-BR check
-nmlb check --verbose
-nmlb --no-color check
-nmlb scan -o machine.json
-nmlb assess machine.json
-nmlb check --format json
-```
-
-Use `--lang en` antes do comando para escolher inglês. Cada alerta tem uma identificação em texto. Defina `NO_COLOR` ou use `--no-color` para desativar as cores do terminal. Arquivos, saídas redirecionadas e JSON sempre saem sem cores.
-
-[Coleta e gravação segura](docs/pt-BR/scan.md) · [Avaliação, limites e detalhes técnicos](docs/pt-BR/assess.md)
+<div align="center"><sub>Em desenvolvimento · Exclusivo para GNU/Linux</sub></div>
