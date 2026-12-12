@@ -1,4 +1,12 @@
-"""Read-only ATA infrastructure. Physical acceptance AC-29 is still pending."""
+"""Read-only ATA SMART infrastructure.
+
+Physical acceptance AC-29 is still pending: the intended query has not
+been validated on an eligible physical SATA SSD, so active SMART stays
+disabled. ACTIVE_SMART=False is the shipped default. The flag is an
+internal safety gate, not a user authorization mechanism; there is no
+user-facing opt-in, and flipping it in code would not by itself
+constitute explicit user authorization.
+"""
 
 import json
 import os
